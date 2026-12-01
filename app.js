@@ -44,7 +44,11 @@
       status: "ALL",
       calYear: new Date().getFullYear(),
       calMonth: new Date().getMonth(),
-      calFacility: "ALL"
+      calFacility: "ALL",
+      paySubject: "",
+      payYear: "ALL",
+      payFacility: "ALL",
+      payState: "ALL"
     },
     db: null
   };
@@ -229,6 +233,7 @@
       forum: ["Forum San Martino", "Gestione domande, autorizzazioni annuali (/F) e tariffazioni"],
       casa: ["Centro C.A.S.A. Beverare", "Gestione domande, autorizzazioni annuali (/C) e tariffazioni"],
       sala: ["Sala Civica Capoluogo", "Gestione domande, autorizzazioni progressive (/S) e riscaldamento"],
+      pagamenti: ["Pagamenti & Solleciti", "Monitoraggio autorizzazioni, somme richieste, incassi registrati e solleciti"],
       persone: ["Anagrafica Persone Fisiche", "Rubrica richiedenti privati e verifica residenza nel Comune"],
       associazioni: ["Anagrafica Associazioni ed Enti", "Rubrica associazioni, comitati, scuole ed enti del terzo settore"],
       tariffari: ["Tariffari Annuali (Delibere G.C.)", "Aggiornamento tariffe, decorrenze e criteri in base alle delibere di Giunta"],
@@ -249,6 +254,7 @@
     if (v === "forum") return renderFacilityView(container, "Prenotazioni");
     if (v === "casa") return renderFacilityView(container, "Prenotazioni_CASA");
     if (v === "sala") return renderFacilityView(container, "Prenotazioni_SALA");
+    if (v === "pagamenti") return renderPaymentsView(container);
     if (v === "persone") return renderRegistryView(container, "Anagrafica");
     if (v === "associazioni") return renderRegistryView(container, "Associazioni");
     if (v === "tariffari") return renderTariffsView(container);
@@ -625,6 +631,205 @@
     if (btnPrint) btnPrint.classList.toggle("hidden", !isIssued);
 
     document.getElementById("calendarBookingModal").classList.remove("hidden");
+  }
+
+
+  // --- VISTA GESTIONE PAGAMENTI & SOLLECITI ---
+  let activePaymentContext = { tableName: null, id: null, reminders: [] };
+
+  function renderPaymentsView(container) {
+    updateSidebarBadges();
+    const tables = ["Prenotazioni", "Prenotazioni_CASA", "Prenotazioni_SALA"];
+    const allAuths = tables.flatMap(tbl =>
+      (state.db[tbl] || [])
+        .filter(r => !r._deleted && Number(r.NUMAUTORIZZAZIONE) > 0 && !r.ANNULLATO)
+        .map(r => ({ ...r, _table: tbl }))
+    );
+
+    const years = Array.from(new Set(allAuths.map(r => String(r.ANNOAUTORIZZAZIONE || "")).filter(Boolean))).sort((a, b) => Number(b) - Number(a));
+    const qSubj = String(state.filters.paySubject || "").trim().toLowerCase();
+    const selYear = state.filters.payYear || "ALL";
+    const selFac = state.filters.payFacility || "ALL";
+    const selState = state.filters.payState || "ALL";
+
+    const filtered = allAuths.filter(r => {
+      if (selFac !== "ALL" && r._table !== selFac) return false;
+      if (selYear !== "ALL" && String(r.ANNOAUTORIZZAZIONE) !== selYear) return false;
+      if (selState === "UNPAID" && (r.PAGATO || r.GRATUITO)) return false;
+      if (selState === "PAID" && !r.PAGATO) return false;
+      if (selState === "FREE" && !r.GRATUITO) return false;
+      if (!qSubj) return true;
+      return [r.ASSOCIAZIONE, r.RICHIEDENTE, r.CFRICHIEDENTE, r.CF, r.PIVA, r.RICHIESTA]
+        .some(v => String(v || "").toLowerCase().includes(qSubj));
+    }).sort((a, b) => (Number(b.ANNOAUTORIZZAZIONE) - Number(a.ANNOAUTORIZZAZIONE)) || (Number(b.NUMAUTORIZZAZIONE) - Number(a.NUMAUTORIZZAZIONE)));
+
+    const totRichiesto = filtered.reduce((s, r) => s + (Number(r.DAPAGARE) || 0), 0);
+    const totPagato = filtered.filter(r => r.PAGATO).reduce((s, r) => s + (Number(r.IMPORTOPAGATO) || Number(r.DAPAGARE) || 0), 0);
+
+    container.innerHTML = `
+      <div class="panel-card">
+        <div class="filter-bar">
+          <input type="text" id="payFilterSubject" placeholder="Filtra per soggetto (associazione, cognome/nome, C.F., P.IVA)..." value="${esc(state.filters.paySubject)}" />
+          <select id="payFilterYear">
+            <option value="ALL">Tutti gli anni</option>
+            ${years.map(y => `<option value="${y}" ${selYear === y ? "selected" : ""}>Anno ${y}</option>`).join("")}
+          </select>
+          <select id="payFilterFacility">
+            <option value="ALL" ${selFac === "ALL" ? "selected" : ""}>Tutte le strutture</option>
+            <option value="Prenotazioni" ${selFac === "Prenotazioni" ? "selected" : ""}>Forum San Martino</option>
+            <option value="Prenotazioni_CASA" ${selFac === "Prenotazioni_CASA" ? "selected" : ""}>Centro C.A.S.A. Beverare</option>
+            <option value="Prenotazioni_SALA" ${selFac === "Prenotazioni_SALA" ? "selected" : ""}>Sala Civica Capoluogo</option>
+          </select>
+          <select id="payFilterState">
+            <option value="ALL" ${selState === "ALL" ? "selected" : ""}>Tutti i pagamenti</option>
+            <option value="UNPAID" ${selState === "UNPAID" ? "selected" : ""}>Da pagare</option>
+            <option value="PAID" ${selState === "PAID" ? "selected" : ""}>Pagati</option>
+            <option value="FREE" ${selState === "FREE" ? "selected" : ""}>Gratuiti</option>
+          </select>
+        </div>
+
+        <div class="text-sm text-muted" style="margin-bottom: 12px;">
+          <strong>${filtered.length}</strong> autorizzazioni · Somma richiesta: <strong>${fmtEur(totRichiesto)}</strong> · Somma incassata: <strong>${fmtEur(totPagato)}</strong>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Autorizzazione</th>
+                <th>Struttura</th>
+                <th>Soggetto</th>
+                <th>Somma Richiesta</th>
+                <th>Stato &amp; Pagamento</th>
+                <th>Solleciti</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.map(r => {
+                const fac = FACILITIES[r._table];
+                const subj = r.ASSOCIAZIONE
+                  ? `<strong>${esc(r.ASSOCIAZIONE)}</strong><br><span class="text-xs text-muted">${esc(r.RICHIEDENTE || "")}</span>`
+                  : `<strong>${esc(r.RICHIEDENTE || "—")}</strong>`;
+                const sols = Array.isArray(r._solleciti) ? r._solleciti : [];
+                const solHtml = sols.length > 0
+                  ? sols.map(s => `<div class="text-xs"><strong>${esc(s.modalita)}</strong> · ${fmtDateIt(s.data)} ${s.prot ? "(Prot. " + esc(s.prot) + ")" : ""}</div>`).join("")
+                  : `<span class="text-xs text-muted">Nessun sollecito</span>`;
+                const paidInfo = r.GRATUITO
+                  ? `<span class="badge badge-lilac">Gratuito</span>`
+                  : r.PAGATO
+                    ? `<span class="badge badge-paid">Pagato ${fmtEur(r.IMPORTOPAGATO || r.DAPAGARE)}</span><br><span class="text-xs text-muted">il ${fmtDateIt(r.DATAPAGATO)}</span>`
+                    : `<span class="badge badge-unpaid">Da pagare</span>`;
+
+                return `
+                  <tr>
+                    <td class="mono"><strong>${r.NUMAUTORIZZAZIONE}${fac.codeSuffix} / ${r.ANNOAUTORIZZAZIONE}</strong><br><span class="text-xs text-muted">del ${fmtDateIt(r.DATAAUTORIZZAZIONE)}</span></td>
+                    <td><strong>${esc(fac.shortName)}</strong></td>
+                    <td>${subj}</td>
+                    <td class="mono"><strong>${r.GRATUITO ? "€ 0,00" : fmtEur(r.DAPAGARE)}</strong></td>
+                    <td>${paidInfo}</td>
+                    <td>${solHtml}</td>
+                    <td>
+                      <button type="button" class="btn btn-sm btn-primary" onclick="window.SpaziApp.openPaymentModal('${r._table}', ${r.ID})">€ Pagamento / Solleciti</button>
+                    </td>
+                  </tr>
+                `;
+              }).join("") || `<tr><td colspan="7" class="text-muted">Nessuna autorizzazione trovata con i filtri selezionati.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("payFilterSubject").addEventListener("input", e => {
+      state.filters.paySubject = e.target.value;
+      renderPaymentsView(container);
+    });
+    document.getElementById("payFilterYear").addEventListener("change", e => {
+      state.filters.payYear = e.target.value;
+      renderPaymentsView(container);
+    });
+    document.getElementById("payFilterFacility").addEventListener("change", e => {
+      state.filters.payFacility = e.target.value;
+      renderPaymentsView(container);
+    });
+    document.getElementById("payFilterState").addEventListener("change", e => {
+      state.filters.payState = e.target.value;
+      renderPaymentsView(container);
+    });
+  }
+
+  function renderPaymentRemindersTable() {
+    const body = document.getElementById("payRemindersTableBody");
+    if (!body) return;
+    const list = activePaymentContext.reminders || [];
+    if (!list.length) {
+      body.innerHTML = `<tr><td colspan="4" class="text-xs text-muted">Nessun sollecito registrato per questa autorizzazione.</td></tr>`;
+      return;
+    }
+    body.innerHTML = list.map((s, i) => `
+      <tr>
+        <td>${fmtDateIt(s.data)}</td>
+        <td class="mono">${esc(s.prot || "—")}</td>
+        <td><strong>${esc(s.modalita || "PEC")}</strong></td>
+        <td><button type="button" class="btn btn-sm btn-danger" onclick="window.SpaziApp.removePaymentReminder(${i})">✕</button></td>
+      </tr>
+    `).join("");
+  }
+
+  function openPaymentModal(tableName, rowId) {
+    const fac = FACILITIES[tableName];
+    const r = (state.db[tableName] || []).find(x => Number(x.ID) === Number(rowId));
+    if (!r || !fac) return;
+
+    activePaymentContext = {
+      tableName,
+      id: Number(r.ID),
+      reminders: Array.isArray(r._solleciti) ? JSON.parse(JSON.stringify(r._solleciti)) : []
+    };
+
+    document.getElementById("pm_table").value = tableName;
+    document.getElementById("pm_id").value = r.ID;
+    document.getElementById("payModalBadge").textContent = fac.name.toUpperCase();
+    document.getElementById("payModalTitle").textContent = `Autorizzazione n. ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix} / ${r.ANNOAUTORIZZAZIONE}`;
+
+    const who = r.ASSOCIAZIONE ? `${r.ASSOCIAZIONE} (${r.RICHIEDENTE || "—"})` : (r.RICHIEDENTE || "—");
+    document.getElementById("payPracticeSummary").innerHTML = `
+      <div class="kv-item span-2"><span>Soggetto</span><strong>${esc(who)}</strong></div>
+      <div class="kv-item"><span>Somma Richiesta</span><strong class="mono">${r.GRATUITO ? "€ 0,00 (Gratuito)" : fmtEur(r.DAPAGARE)}</strong></div>
+    `;
+
+    document.getElementById("pm_PAGATO").checked = Boolean(r.PAGATO);
+    document.getElementById("pm_DATAPAGATO").value = toIsoDateInput(r.DATAPAGATO) || new Date().toISOString().slice(0, 10);
+    document.getElementById("pm_IMPORTOPAGATO").value = Number(r.IMPORTOPAGATO || (r.PAGATO ? r.DAPAGARE : 0)).toFixed(2);
+
+    document.getElementById("sol_DATA").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("sol_PROT").value = "";
+    document.getElementById("sol_MODALITA").value = "PEC";
+
+    renderPaymentRemindersTable();
+    document.getElementById("paymentReminderModal").classList.remove("hidden");
+  }
+
+  function savePaymentAndRemindersModal() {
+    const tableName = document.getElementById("pm_table").value;
+    const rowId = Number(document.getElementById("pm_id").value);
+    const list = state.db[tableName] || [];
+    const idx = list.findIndex(x => Number(x.ID) === rowId);
+    if (idx < 0) return;
+
+    const r = list[idx];
+    r.PAGATO = document.getElementById("pm_PAGATO").checked;
+    r.DATAPAGATO = document.getElementById("pm_DATAPAGATO").value;
+    r.IMPORTOPAGATO = Number(document.getElementById("pm_IMPORTOPAGATO").value) || 0;
+    r._solleciti = activePaymentContext.reminders.slice();
+    r._version = (Number(r._version) || 1) + 1;
+    r._updatedAt = new Date().toISOString();
+
+    saveDatabase("Pagamento aggiornato");
+    document.getElementById("paymentReminderModal").classList.add("hidden");
+    renderCurrentView();
+    toast("Pagamento e solleciti salvati.");
   }
 
   // --- VISTA 2: ELENCO PRATICHE PER STRUTTURA ---
@@ -2433,7 +2638,7 @@
       }
 
       // 3. Altrimenti apri il selettore file standard (File System Access API o fallback <input type="file">)
-      if (window.showOpenFilePicker) {
+      if (typeof window.showOpenFilePicker === "function") {
         const [fh] = await window.showOpenFilePicker({
           multiple: false,
           types: [{
@@ -2458,7 +2663,7 @@
       }
     } catch (err) {
       if (!err || err.name !== "AbortError") {
-        alert("Errore durante l'apertura dell'archivio: " + (err?.message || err));
+        triggerJsonImport(true);
       }
     }
   }
@@ -2499,7 +2704,7 @@
       }
 
       // 3. Prima volta senza cartella/file collegato: chiedi dove salvare `archivio-spazi.json` e ricordalo
-      if (window.showSaveFilePicker) {
+      if (typeof window.showSaveFilePicker === "function") {
         const fh = await window.showSaveFilePicker({
           suggestedName: settings.fileName,
           types: [{
@@ -2531,7 +2736,16 @@
       toast(`File "${settings.fileName}" scaricato.`);
     } catch (err) {
       if (!err || err.name !== "AbortError") {
-        alert("Errore durante il salvataggio del file condiviso: " + (err?.message || err));
+        const blob = new Blob([jsonPayload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = settings.fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+        fsState.hasUnsavedChanges = false;
+        updateArchiveBanner();
+        toast(`File "${settings.fileName}" esportato.`);
       }
     }
   }
@@ -2777,6 +2991,29 @@
       });
     }
 
+
+    const btnClosePay1 = document.getElementById("closePaymentReminderModal");
+    const btnClosePay2 = document.getElementById("btnCancelPaymentModal");
+    const closePayModal = () => document.getElementById("paymentReminderModal").classList.add("hidden");
+    if (btnClosePay1) btnClosePay1.addEventListener("click", closePayModal);
+    if (btnClosePay2) btnClosePay2.addEventListener("click", closePayModal);
+
+    const btnAddSol = document.getElementById("btnAddReminderRow");
+    if (btnAddSol) {
+      btnAddSol.addEventListener("click", () => {
+        const d = document.getElementById("sol_DATA").value;
+        const prot = document.getElementById("sol_PROT").value.trim();
+        const mod = document.getElementById("sol_MODALITA").value;
+        if (!d) return alert("Inserisci la data del sollecito.");
+        activePaymentContext.reminders.push({ data: d, prot, modalita: mod });
+        document.getElementById("sol_PROT").value = "";
+        renderPaymentRemindersTable();
+      });
+    }
+
+    const btnSavePay = document.getElementById("btnSavePaymentAndReminders");
+    if (btnSavePay) btnSavePay.addEventListener("click", savePaymentAndRemindersModal);
+
     // Modale stampa
     document.getElementById("closePrintModal").addEventListener("click", () => document.getElementById("printModal").classList.add("hidden"));
   }
@@ -2991,6 +3228,11 @@
 
   // API globale per pulsanti inline nelle tabelle
   window.SpaziApp = {
+    openPaymentModal,
+    removePaymentReminder: idx => {
+      activePaymentContext.reminders.splice(idx, 1);
+      renderPaymentRemindersTable();
+    },
     copyPagoPaValue: async (text, label) => {
       try {
         await navigator.clipboard.writeText(String(text ?? ""));

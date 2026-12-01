@@ -16,7 +16,7 @@
       <div class="brand-box">
         <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
         <h1 class="brand-title">SPAZI <span>COMUNE</span></h1>
-        <div class="brand-version">Versione 0.82B</div>
+        <div class="brand-version">Versione 0.83B</div>
         <p class="brand-sub">La gestione degli spazi comunali, in un unico posto.</p>
       </div>
 
@@ -46,6 +46,10 @@
           <span class="nav-dot dot-violet"></span>
           <span>Sala Civica Capoluogo</span>
           <span class="nav-pill" id="nav-count-sala">0</span>
+        </button>
+        <button class="nav-item" data-view="pagamenti">
+          <span class="nav-dot dot-amber"></span>
+          <span>Pagamenti &amp; Solleciti</span>
         </button>
 
         <div class="nav-group">ANAGRAFICA E CONTATTI</div>
@@ -910,6 +914,97 @@
         <div class="footer-right">
           <button type="button" class="btn btn-ghost" id="btnCloseCalModalFooter">Chiudi</button>
           <button type="button" class="btn btn-primary" id="btnCalEditPractice">✎ Modifica Pratica / Autorizzazione</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- POPUP REGISTRAZIONE PAGAMENTO E SOLLECITI -->
+  <div class="modal-backdrop hidden" id="paymentReminderModal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="modal-badge" id="payModalBadge">PAGAMENTO &amp; SOLLECITI</span>
+          <h3 class="modal-title" id="payModalTitle">Gestione Pagamento Autorizzazione</h3>
+        </div>
+        <button type="button" class="btn-icon" id="closePaymentReminderModal" aria-label="Chiudi">✕</button>
+      </div>
+
+      <div class="modal-body" id="payModalBody">
+        <input type="hidden" id="pm_table" />
+        <input type="hidden" id="pm_id" />
+
+        <div class="detail-kv-grid" id="payPracticeSummary" style="margin-bottom:14px;"></div>
+
+        <div class="fieldset-box">
+          <div class="fieldset-title">Dati Pagamento</div>
+          <div class="grid-3">
+            <div class="field checkbox-align">
+              <label class="check-label">
+                <input type="checkbox" id="pm_PAGATO" />
+                <span><strong>Pagamento effettuato</strong></span>
+              </label>
+            </div>
+            <div class="field">
+              <label for="pm_DATAPAGATO">Data pagamento</label>
+              <input type="date" id="pm_DATAPAGATO" />
+            </div>
+            <div class="field">
+              <label for="pm_IMPORTOPAGATO">Somma pagata (€)</label>
+              <input type="number" step="0.01" id="pm_IMPORTOPAGATO" />
+            </div>
+          </div>
+        </div>
+
+        <div class="fieldset-box mt-12">
+          <div class="fieldset-header-flex">
+            <span class="fieldset-title" style="margin:0;">Solleciti di Pagamento</span>
+          </div>
+          <div class="grid-4" style="align-items:end;">
+            <div class="field">
+              <label for="sol_DATA">Data sollecito</label>
+              <input type="date" id="sol_DATA" />
+            </div>
+            <div class="field">
+              <label for="sol_PROT">N. Protocollo</label>
+              <input type="text" id="sol_PROT" placeholder="es. 4820" />
+            </div>
+            <div class="field">
+              <label for="sol_MODALITA">Modalità</label>
+              <select id="sol_MODALITA">
+                <option value="PEC">PEC</option>
+                <option value="Racc. A.R.">Racc. A.R.</option>
+                <option value="Mail">Mail</option>
+                <option value="Telefono / Brevi manu">Telefono / Brevi manu</option>
+              </select>
+            </div>
+            <div>
+              <button type="button" class="btn btn-sm btn-secondary" id="btnAddReminderRow" style="width:100%;">+ Aggiungi Sollecito</button>
+            </div>
+          </div>
+
+          <div class="table-wrap mt-12">
+            <table class="data-table compact-table">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Protocollo</th>
+                  <th>Modalità</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="payRemindersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-left"></div>
+        <div class="footer-right">
+          <button type="button" class="btn btn-ghost" id="btnCancelPaymentModal">Annulla</button>
+          <button type="button" class="btn btn-primary" id="btnSavePaymentAndReminders">✓ Salva Pagamento e Solleciti</button>
         </div>
       </div>
     </div>
