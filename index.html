@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPAZI COMUNE · Gestionale Sale Comunali — San Martino di Venezze</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-box">
+        <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
+        <h1 class="brand-title">SPAZI <span>COMUNE</span></h1>
+        <p class="brand-sub">La gestione degli spazi comunali, in un unico posto.</p>
+      </div>
+
+      <nav class="nav-scroll">
+        <div class="nav-group">PANORAMICA</div>
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-dot dot-indigo"></span>
+          <span>Dashboard &amp; Statistiche</span>
+        </button>
+
+        <div class="nav-group">SALE E STRUTTURE</div>
+        <button class="nav-item" data-view="forum">
+          <span class="nav-dot dot-emerald"></span>
+          <span>Forum San Martino</span>
+          <span class="nav-pill" id="nav-count-forum">0</span>
+        </button>
+        <button class="nav-item" data-view="casa">
+          <span class="nav-dot dot-amber"></span>
+          <span>Centro C.A.S.A. Beverare</span>
+          <span class="nav-pill" id="nav-count-casa">0</span>
+        </button>
+        <button class="nav-item" data-view="sala">
+          <span class="nav-dot dot-violet"></span>
+          <span>Sala Civica Capoluogo</span>
+          <span class="nav-pill" id="nav-count-sala">0</span>
+        </button>
+
+        <div class="nav-group">ANAGRAFICA E CONTATTI</div>
+        <button class="nav-item" data-view="persone">
+          <span class="nav-dot dot-slate"></span>
+          <span>Persone Fisiche</span>
+        </button>
+        <button class="nav-item" data-view="associazioni">
+          <span class="nav-dot dot-slate"></span>
+          <span>Associazioni ed Enti</span>
+        </button>
+
+        <div class="nav-group">DELIBERE E TARIFFE</div>
+        <button class="nav-item" data-view="tariffari">
+          <span class="nav-dot dot-teal"></span>
+          <span>Tariffari Annuali (G.C.)</span>
+        </button>
+
+        <div class="nav-group">ARCHIVIO &amp; MULTI-POSTAZIONE</div>
+        <button class="nav-item" data-view="sync">
+          <span class="nav-dot dot-rose"></span>
+          <span>Sincronizzazione &amp; Backup</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="operator-box">
+          <label for="operatorName">Operatore attivo</label>
+          <input type="text" id="operatorName" placeholder="Nome collega..." />
+        </div>
+        <div class="storage-status" id="storageStatus">
+          <span class="status-led"></span>
+          <span id="storageStatusText">Archivio locale pronto</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">☰</button>
+          <div>
+            <h2 class="page-title" id="pageTitle">Dashboard &amp; Statistiche</h2>
+            <p class="page-subtitle" id="pageSubtitle">Quadro sintetico delle autorizzazioni, delle domande e degli incassi</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" id="btnQuickExport" title="Esporta archivio JSON condivisibile">
+            ↓ Esporta JSON
+          </button>
+          <button class="btn btn-ghost" id="btnQuickImport" title="Importa o unisci file JSON da collega">
+            ↑ Importa / Unisci JSON
+          </button>
+          <button class="btn btn-primary" id="btnNewMain">
+            + Nuova Domanda / Autorizzazione
+          </button>
+        </div>
+      </header>
+
+      <div class="content-viewport" id="viewContainer">
+        <!-- Le viste vengono renderizzate dinamicamente da app.js -->
+      </div>
+    </main>
+  </div>
+
+  <!-- MODALE SCHEDA PRATICA / AUTORIZZAZIONE -->
+  <div class="modal-backdrop hidden" id="practiceModal">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <div>
+          <span class="modal-badge" id="practiceModalBadge">FORUM SAN MARTINO</span>
+          <h3 class="modal-title" id="practiceModalTitle">Nuova Domanda di Utilizzo</h3>
+        </div>
+        <button class="btn-icon" id="closePracticeModal" aria-label="Chiudi">✕</button>
+      </div>
+
+      <div class="modal-tabs" id="practiceTabs">
+        <button class="tab-btn active" data-tab="tab-richiedente">1. Richiedente / Associazione</button>
+        <button class="tab-btn" data-tab="tab-prenotazione">2. Date, Orari e Struttura</button>
+        <button class="tab-btn" data-tab="tab-tariffe">3. Calcolo Tariffe e Pagamento</button>
+        <button class="tab-btn" data-tab="tab-giunta">4. Decisioni Giunta &amp; Esenzioni</button>
+        <button class="tab-btn" data-tab="tab-autorizzazione">5. Autorizzazione &amp; Annullamento</button>
+      </div>
+
+      <form id="practiceForm" class="modal-body">
+        <input type="hidden" id="f_id" />
+        <input type="hidden" id="f_version" />
+        <input type="hidden" id="f_table" />
+
+        <!-- TAB 1: RICHIEDENTE -->
+        <section class="tab-pane active" id="tab-richiedente">
+          <div class="form-row-switch">
+            <label class="radio-card">
+              <input type="radio" name="f_tipo_soggetto" value="privato" id="f_is_privato" checked />
+              <span><strong>Persona Fisica (Privato)</strong><small>Feste familiari, iniziative private</small></span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="f_tipo_soggetto" value="associazione" id="f_is_associazione" />
+              <span><strong>Associazione / Ente / Scuola</strong><small>Enti terzo settore, comitati, istituzioni</small></span>
+            </label>
+          </div>
+
+          <div class="lookup-bar" id="lookupPersonBox">
+            <label for="f_pick_person">Seleziona da Anagrafica Persone (oppure compila sotto):</label>
+            <div class="lookup-controls">
+              <select id="f_pick_person">
+                <option value="">-- Nuova persona / inserimento manuale --</option>
+              </select>
+              <button type="button" class="btn btn-sm btn-secondary" id="btnSavePersonToRegistry">+ Salva in Anagrafica</button>
+            </div>
+          </div>
+
+          <div class="lookup-bar hidden" id="lookupAssocBox">
+            <label for="f_pick_assoc">Seleziona da Anagrafica Associazioni (oppure compila sotto):</label>
+            <div class="lookup-controls">
+              <select id="f_pick_assoc">
+                <option value="">-- Nuova associazione / inserimento manuale --</option>
+              </select>
+              <button type="button" class="btn btn-sm btn-secondary" id="btnSaveAssocToRegistry">+ Salva in Associazioni</button>
+            </div>
+          </div>
+
+          <div id="assocFieldsGroup" class="fieldset-box hidden">
+            <div class="fieldset-title">Dati Associazione / Ente</div>
+            <div class="grid-3">
+              <div class="field span-2">
+                <label for="f_ASSOCIAZIONE">Denominazione Associazione / Ente *</label>
+                <input type="text" id="f_ASSOCIAZIONE" />
+              </div>
+              <div class="field">
+                <label for="f_QUALITA">In qualità di (es. Presidente)</label>
+                <input type="text" id="f_QUALITA" placeholder="Legale rappresentante" />
+              </div>
+              <div class="field">
+                <label for="f_INDIRIZZOASSOCIAZIONE">Indirizzo sede</label>
+                <input type="text" id="f_INDIRIZZOASSOCIAZIONE" />
+              </div>
+              <div class="field">
+                <label for="f_SEDE">Comune sede *</label>
+                <input type="text" id="f_SEDE" placeholder="San Martino di Venezze" />
+              </div>
+              <div class="field">
+                <label for="f_MAIL_ASSOC">Email / PEC Associazione</label>
+                <input type="email" id="f_MAIL_ASSOC" />
+              </div>
+              <div class="field">
+                <label for="f_CF">Codice Fiscale Ente</label>
+                <input type="text" id="f_CF" />
+              </div>
+              <div class="field">
+                <label for="f_PIVA">Partita IVA Ente</label>
+                <input type="text" id="f_PIVA" />
+              </div>
+              <div class="field">
+                <label for="f_TELEFONO_ASSOC">Telefono Ente</label>
+                <input type="text" id="f_TELEFONO_ASSOC" />
+              </div>
+            </div>
+          </div>
+
+          <div class="fieldset-box">
+            <div class="fieldset-title" id="personFieldsetTitle">Dati Richiedente Persona Fisica</div>
+            <div class="grid-3">
+              <div class="field span-2">
+                <label for="f_RICHIEDENTE">Cognome e Nome *</label>
+                <input type="text" id="f_RICHIEDENTE" required />
+              </div>
+              <div class="field">
+                <label for="f_CFRICHIEDENTE">Codice Fiscale</label>
+                <input type="text" id="f_CFRICHIEDENTE" maxlength="16" style="text-transform:uppercase" />
+              </div>
+              <div class="field">
+                <label for="f_INDIRIZZOPERSONA">Indirizzo di residenza</label>
+                <input type="text" id="f_INDIRIZZOPERSONA" />
+              </div>
+              <div class="field">
+                <label for="f_RESIDENZA">Comune di residenza *</label>
+                <input type="text" id="f_RESIDENZA" placeholder="San Martino di Venezze" />
+              </div>
+              <div class="field">
+                <label for="f_CELLULARE">Cellulare / Telefono</label>
+                <input type="text" id="f_CELLULARE" />
+              </div>
+              <div class="field span-2">
+                <label for="f_MAILPRIVATO">Email richiedente</label>
+                <input type="email" id="f_MAILPRIVATO" />
+              </div>
+              <div class="field checkbox-align">
+                <label class="check-label">
+                  <input type="checkbox" id="f_LOCALE" />
+                  <span>Residente / Sede nel Comune (Tariffa Agevolata)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: PRENOTAZIONE -->
+        <section class="tab-pane" id="tab-prenotazione">
+          <div class="fieldset-box">
+            <div class="fieldset-title">Estremi della Domanda e Attività</div>
+            <div class="grid-3">
+              <div class="field">
+                <label for="f_STRUTTURA_SELECT">Struttura richiesta *</label>
+                <select id="f_STRUTTURA_SELECT">
+                  <option value="Prenotazioni">Forum San Martino</option>
+                  <option value="Prenotazioni_CASA">Centro C.A.S.A. Beverare</option>
+                  <option value="Prenotazioni_SALA">Sala Civica Capoluogo</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f_DATADOMANDA">Data domanda *</label>
+                <input type="date" id="f_DATADOMANDA" />
+              </div>
+              <div class="field">
+                <label for="f_PROTDOMANDA">Protocollo domanda</label>
+                <input type="text" id="f_PROTDOMANDA" placeholder="es. 0004512" />
+              </div>
+              <div class="field span-2">
+                <label for="f_RICHIESTA">Evento / Attività prevista *</label>
+                <input type="text" id="f_RICHIESTA" placeholder="es. Assemblea annuale, Festa di compleanno, Convegno..." />
+              </div>
+              <div class="field">
+                <label for="f_REFERENTE">Referente responsabile in loco</label>
+                <input type="text" id="f_REFERENTE" placeholder="Se diverso dal richiedente" />
+              </div>
+            </div>
+          </div>
+
+          <div class="fieldset-box">
+            <div class="fieldset-title">Calendario e Fasce Orarie</div>
+            <div class="grid-4">
+              <div class="field">
+                <label for="f_DAL">Dal giorno *</label>
+                <input type="date" id="f_DAL" />
+              </div>
+              <div class="field">
+                <label for="f_AL">Al giorno *</label>
+                <input type="date" id="f_AL" />
+              </div>
+              <div class="field">
+                <label for="f_GIORNI">Giorni totali</label>
+                <input type="number" id="f_GIORNI" min="1" max="365" value="1" />
+              </div>
+              <div class="field">
+                <label for="f_PLURIUTILIZZO">Numero utilizzi</label>
+                <input type="number" id="f_PLURIUTILIZZO" min="1" max="365" value="1" />
+              </div>
+              <div class="field">
+                <label for="f_DAORA">Dalle ore</label>
+                <input type="time" id="f_DAORA" />
+              </div>
+              <div class="field">
+                <label for="f_AORA">Alle ore</label>
+                <input type="time" id="f_AORA" />
+              </div>
+              <div class="field span-2 checkbox-align">
+                <label class="check-label">
+                  <input type="checkbox" id="f_COMPLETO" />
+                  <span>Giornata intera (oltre 5 ore)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="fieldset-box">
+            <div class="fieldset-title">Servizi e Dotazioni Richieste</div>
+            <div class="checks-grid" id="servicesCheckGrid">
+              <label class="check-pill" id="wrap_SALA">
+                <input type="checkbox" id="f_SALA" checked />
+                <span>Utilizzo Sala</span>
+              </label>
+              <label class="check-pill" id="wrap_CUCINA">
+                <input type="checkbox" id="f_CUCINA" />
+                <span>Utilizzo Cucina (Forum)</span>
+              </label>
+              <label class="check-pill" id="wrap_PULIZIASALA">
+                <input type="checkbox" id="f_PULIZIASALA" />
+                <span>Pulizie Sala a carico Comune</span>
+              </label>
+              <label class="check-pill" id="wrap_PULIZIACUCINA">
+                <input type="checkbox" id="f_PULIZIACUCINA" />
+                <span>Pulizie Cucina a carico Comune</span>
+              </label>
+              <label class="check-pill" id="wrap_AUDIO">
+                <input type="checkbox" id="f_AUDIO" />
+                <span>Impianto Audio/Video + Operatore</span>
+              </label>
+              <label class="check-pill" id="wrap_CAUZIONE">
+                <input type="checkbox" id="f_CAUZIONE" />
+                <span>Cauzione (attività con lucro)</span>
+              </label>
+              <label class="check-pill" id="wrap_RISCALDAMENTO">
+                <input type="checkbox" id="f_RISCALDAMENTO" />
+                <span>Con Riscaldamento (Sala Civica)</span>
+              </label>
+            </div>
+            <div class="grid-3 mt-12" id="kitchenDaysRow">
+              <div class="field">
+                <label for="f_GIORNICUCINA">Giorni utilizzo cucina</label>
+                <input type="number" id="f_GIORNICUCINA" min="0" max="365" value="0" />
+              </div>
+              <div class="field span-2">
+                <label for="f_NOTE">Note particolari (riportate in autorizzazione)</label>
+                <input type="text" id="f_NOTE" placeholder="Eventuali prescrizioni o annotazioni..." />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: TARIFFE E PAGAMENTI -->
+        <section class="tab-pane" id="tab-tariffe">
+          <div class="tariff-banner">
+            <div>
+              <strong id="activeTariffLabel">Tariffario applicato: G.C. 72 del 24/06/2026</strong>
+              <p class="text-muted text-sm" id="activeTariffNote">Seleziona la categoria d'uso per calcolare automaticamente gli importi IVA inclusa.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnRecalcTariff">↻ Calcola da Tariffario</button>
+          </div>
+
+          <div class="grid-2 mt-12">
+            <div class="field">
+              <label for="f_CATEGORIA_TARIFFA">Categoria / Fascia Tariffaria *</label>
+              <select id="f_CATEGORIA_TARIFFA"></select>
+            </div>
+            <div class="field">
+              <label for="f_DURATA_FASCIA">Fascia durata applicata</label>
+              <select id="f_DURATA_FASCIA">
+                <option value="breve">Fino a 5 ore (Tariffa breve)</option>
+                <option value="giorno">Oltre 5 ore (Tariffa giornaliera)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="fieldset-box mt-12">
+            <div class="fieldset-title">Dettaglio Voci di Costo (IVA inclusa)</div>
+            <div class="grid-3">
+              <div class="field">
+                <label for="f_COSTOSALA">Costo utilizzo sala (€)</label>
+                <input type="number" step="0.01" id="f_COSTOSALA" value="0.00" />
+              </div>
+              <div class="field">
+                <label for="f_COSTOPULIZIA">Costo pulizia sala (€)</label>
+                <input type="number" step="0.01" id="f_COSTOPULIZIA" value="0.00" />
+              </div>
+              <div class="field">
+                <label for="f_COSTOCUCINA">Costo utilizzo cucina (€)</label>
+                <input type="number" step="0.01" id="f_COSTOCUCINA" value="0.00" />
+              </div>
+              <div class="field">
+                <label for="f_COSTOPULIZIACUCINA">Costo pulizia cucina (€)</label>
+                <input type="number" step="0.01" id="f_COSTOPULIZIACUCINA" value="0.00" />
+              </div>
+              <div class="field">
+                <label for="f_COSTOAUDIO">Costo audio/video (€)</label>
+                <input type="number" step="0.01" id="f_COSTOAUDIO" value="0.00" />
+              </div>
+              <div class="field">
+                <label for="f_COSTOCAUZIONE">Importo cauzione (€)</label>
+                <input type="number" step="0.01" id="f_COSTOCAUZIONE" value="0.00" />
+              </div>
+            </div>
+          </div>
+
+          <div class="totals-summary-grid mt-12">
+            <div class="total-card">
+              <span>Costo Calcolato</span>
+              <strong id="disp_COSTOCALCOLATO">€ 0,00</strong>
+            </div>
+            <div class="total-card">
+              <span>Imponibile (scorporo 22%)</span>
+              <strong id="disp_IMPONIBILE">€ 0,00</strong>
+            </div>
+            <div class="total-card">
+              <span>IVA (22%)</span>
+              <strong id="disp_IVA">€ 0,00</strong>
+            </div>
+            <div class="total-card highlight">
+              <span>Totale da Pagare</span>
+              <strong id="disp_DAPAGARE">€ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="fieldset-box mt-12">
+            <div class="fieldset-title">Stato Versamento PagoPA / Tesoreria</div>
+            <div class="grid-3">
+              <div class="field checkbox-align">
+                <label class="check-label">
+                  <input type="checkbox" id="f_PAGATO" />
+                  <span>Pagamento effettuato</span>
+                </label>
+              </div>
+              <div class="field">
+                <label for="f_DATAPAGATO">Data pagamento</label>
+                <input type="date" id="f_DATAPAGATO" />
+              </div>
+              <div class="field">
+                <label for="f_IMPORTOPAGATO">Importo versato (€)</label>
+                <input type="number" step="0.01" id="f_IMPORTOPAGATO" value="0.00" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: DECISIONI GIUNTA & GRATUITA -->
+        <section class="tab-pane" id="tab-giunta">
+          <div class="fieldset-box">
+            <div class="fieldset-title">Concessione Gratuita / Patrocinio</div>
+            <div class="grid-3">
+              <div class="field checkbox-align">
+                <label class="check-label">
+                  <input type="checkbox" id="f_GRATUITO" />
+                  <span>Uso gratuito / esente dal pagamento</span>
+                </label>
+              </div>
+              <div class="field span-2">
+                <label for="f_MOTIVOGRATIS">Motivo dell'esenzione (es. Evento promosso dal Comune / Patrocinio)</label>
+                <input type="text" id="f_MOTIVOGRATIS" placeholder="Indicare estremi atto o nota di esenzione" />
+              </div>
+            </div>
+          </div>
+
+          <div class="fieldset-box mt-12">
+            <div class="fieldset-title">Rettifica Importo da Deliberazione della Giunta Comunale</div>
+            <div class="grid-3">
+              <div class="field checkbox-align">
+                <label class="check-label">
+                  <input type="checkbox" id="f_RETTIFICAGIUNTA" />
+                  <span>Applica importo deciso dalla Giunta</span>
+                </label>
+              </div>
+              <div class="field">
+                <label for="f_IMPORTODELIBERATO">Importo finale deliberato (€)</label>
+                <input type="number" step="0.01" id="f_IMPORTODELIBERATO" value="0.00" />
+              </div>
+              <div class="field">
+                <label for="f_DELIBERARETTIFICA">Estremi Delibera G.C.</label>
+                <input type="text" id="f_DELIBERARETTIFICA" placeholder="es. Delibera G.C. n. ... del ..." />
+              </div>
+              <div class="field span-3">
+                <label for="f_MOTIVORETTIFICA">Motivazione della rettifica</label>
+                <textarea id="f_MOTIVORETTIFICA" rows="2" placeholder="Sintesi del dispositivo della Giunta Comunale..."></textarea>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: AUTORIZZAZIONE & ANNULLAMENTO -->
+        <section class="tab-pane" id="tab-autorizzazione">
+          <div class="fieldset-box">
+            <div class="fieldset-title">Rilascio e Numerazione Autorizzazione</div>
+            <div class="grid-3">
+              <div class="field">
+                <label for="f_NUMAUTORIZZAZIONE">Numero Autorizzazione</label>
+                <input type="number" id="f_NUMAUTORIZZAZIONE" readonly placeholder="Assegnato al rilascio" />
+              </div>
+              <div class="field">
+                <label for="f_ANNOAUTORIZZAZIONE">Anno di riferimento</label>
+                <input type="number" id="f_ANNOAUTORIZZAZIONE" value="2026" />
+              </div>
+              <div class="field">
+                <label for="f_DATAAUTORIZZAZIONE">Data rilascio autorizzazione</label>
+                <input type="date" id="f_DATAAUTORIZZAZIONE" />
+              </div>
+              <div class="field checkbox-align">
+                <label class="check-label">
+                  <input type="checkbox" id="f_ESITO" checked />
+                  <span>Esito istruttoria favorevole</span>
+                </label>
+              </div>
+              <div class="field span-2">
+                <label for="f_FIRMA">Firmatario dell'atto</label>
+                <input type="text" id="f_FIRMA" value="Responsabile del Servizio - Dott. Guido Poli" />
+              </div>
+            </div>
+            <p class="text-xs text-muted mt-8">
+              Nota numerazione: Forum e Centro C.A.S.A. seguono numerazione annuale separata; Sala Civica segue numerazione progressiva continua.
+            </p>
+          </div>
+
+          <div class="fieldset-box danger-box mt-12">
+            <div class="fieldset-title">Annullamento Autorizzazione Rilasciata</div>
+            <div class="grid-3">
+              <div class="field checkbox-align">
+                <label class="check-label text-danger">
+                  <input type="checkbox" id="f_ANNULLATO" />
+                  <span><strong>Pratica / Autorizzazione ANNULLATA</strong></span>
+                </label>
+              </div>
+              <div class="field">
+                <label for="f_DATAANNULLATO">Data annullamento</label>
+                <input type="date" id="f_DATAANNULLATO" />
+              </div>
+              <div class="field">
+                <label for="f_MOTIVIANNULLATO">Motivo annullamento *</label>
+                <input type="text" id="f_MOTIVIANNULLATO" placeholder="Rinuncia richiedente, indisponibilità sala..." />
+              </div>
+            </div>
+          </div>
+        </section>
+      </form>
+
+      <div class="modal-footer">
+        <div class="footer-left">
+          <button type="button" class="btn btn-ghost hidden" id="btnPrintAuthFromModal">🖨 Anteprima / Stampa Autorizzazione</button>
+          <button type="button" class="btn btn-ghost hidden" id="btnPrintReceiptFromModal">🧾 Stampa Ricevuta</button>
+        </div>
+        <div class="footer-right">
+          <button type="button" class="btn btn-ghost" id="btnCancelPractice">Annulla</button>
+          <button type="button" class="btn btn-secondary" id="btnSaveDraft">Salva Bozza / Modifiche</button>
+          <button type="button" class="btn btn-primary" id="btnSaveAndIssue">✓ Salva e Rilascia Autorizzazione</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE TARIFFARIO ANNUALE (DELIBERA G.C.) -->
+  <div class="modal-backdrop hidden" id="tariffModal">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <div>
+          <span class="modal-badge">DELIBERA ANNUALE GIUNTA COMUNALE</span>
+          <h3 class="modal-title" id="tariffModalTitle">Gestione Tariffario</h3>
+        </div>
+        <button class="btn-icon" id="closeTariffModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="t_id" />
+        <div class="grid-4">
+          <div class="field">
+            <label for="t_Struttura">Struttura *</label>
+            <select id="t_Struttura">
+              <option value="Forum">Forum</option>
+              <option value="Centro Casa">Centro Casa</option>
+              <option value="Sala civica">Sala civica</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="t_Anno">Anno di esercizio *</label>
+            <input type="number" id="t_Anno" value="2026" />
+          </div>
+          <div class="field">
+            <label for="t_ValidaDal">Valida dal *</label>
+            <input type="date" id="t_ValidaDal" />
+          </div>
+          <div class="field">
+            <label for="t_ValidaAl">Valida fino al *</label>
+            <input type="date" id="t_ValidaAl" />
+          </div>
+          <div class="field">
+            <label for="t_Criterio">Criterio decorrenza</label>
+            <select id="t_Criterio">
+              <option value="Anno di utilizzo">Anno di utilizzo</option>
+              <option value="Data utilizzo">Data utilizzo</option>
+              <option value="Data domanda">Data domanda</option>
+              <option value="Data autorizzazione">Data autorizzazione</option>
+            </select>
+          </div>
+          <div class="field span-3">
+            <label for="t_Delibera">Estremi Delibera di Giunta Comunale *</label>
+            <input type="text" id="t_Delibera" placeholder="es. Delibera G.C. n. 72 del 24/06/2026" />
+          </div>
+          <div class="field span-4">
+            <label for="t_Note">Note della delibera / condizioni di esenzione</label>
+            <input type="text" id="t_Note" />
+          </div>
+        </div>
+
+        <div class="fieldset-box mt-12">
+          <div class="fieldset-header-flex">
+            <span class="fieldset-title">Voci Tariffarie e Servizi Accessori (€ IVA inclusa)</span>
+            <button type="button" class="btn btn-sm btn-secondary" id="btnAddTariffRow">+ Aggiungi voce</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table compact-table" id="tariffLinesTable">
+              <thead>
+                <tr>
+                  <th>Codice</th>
+                  <th>Descrizione voce</th>
+                  <th>Ord. ≤5h</th>
+                  <th>Ord. Giorno</th>
+                  <th>Agev. ≤5h</th>
+                  <th>Agev. Giorno</th>
+                  <th>Primi gg (O/A)</th>
+                  <th>Succ. € (O/A)</th>
+                  <th>Unità</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tariffLinesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="footer-left"></div>
+        <div class="footer-right">
+          <button type="button" class="btn btn-ghost" id="btnCancelTariff">Chiudi</button>
+          <button type="button" class="btn btn-primary" id="btnSaveTariff">Salva Tariffario</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE ANTEPRIMA STAMPA DOCUMENTO -->
+  <div class="modal-backdrop hidden" id="printModal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header no-print">
+        <div>
+          <span class="modal-badge">STAMPA UFFICIALE A4</span>
+          <h3 class="modal-title" id="printModalTitle">Anteprima Documento</h3>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-primary" onclick="window.print()">🖨 Stampa / Salva PDF</button>
+          <button type="button" class="btn-icon" id="closePrintModal">✕</button>
+        </div>
+      </div>
+      <div class="modal-body print-preview-scroll">
+        <div class="a4-sheet" id="printSheetContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICHE -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="data-seed.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
