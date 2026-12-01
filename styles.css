@@ -1327,3 +1327,31 @@ html, body {
   background: #ffffff !important;
   font-weight: 600;
 }
+
+
+.dot-sky { background: #0ea5e9; }
+.dot-fuchsia { background: #d946ef; }
+
+/* INTESTAZIONE COLORATA IN ALTO PER SEZIONE */
+.topbar.theme-dashboard { background: #eef2ff; border-bottom-color: #c7d2fe; }
+.topbar.theme-calendario { background: #f0fdfa; border-bottom-color: #99f6e4; }
+.topbar.theme-forum { background: #ecfdf5; border-bottom-color: #a7f3d0; }
+.topbar.theme-casa { background: #fffbeb; border-bottom-color: #fde68a; }
+.topbar.theme-sala { background: #f5f3ff; border-bottom-color: #ddd6fe; }
+.topbar.theme-pagamenti { background: #fefce8; border-bottom-color: #fef08a; }
+.topbar.theme-persone { background: #f0f9ff; border-bottom-color: #bae6fd; }
+.topbar.theme-associazioni { background: #fdf4ff; border-bottom-color: #f5d0fe; }
+.topbar.theme-tariffari { background: #f0fdfa; border-bottom-color: #99f6e4; }
+.topbar.theme-impostazioni { background: #fff1f2; border-bottom-color: #fecdd3; }
+
+/* PALLINO E BARRETTA ROSSI SUL BANNER CARTELLA / ARCHIVIO */
+.archive-sync-banner,
+.archive-sync-banner.is-linked,
+.archive-sync-banner.is-dirty {
+  border-left-color: #ef4444 !important;
+}
+.archive-banner-dot,
+.archive-sync-banner.is-linked .archive-banner-dot,
+.archive-sync-banner.is-dirty .archive-banner-dot {
+  background: #ef4444 !important;
+}

@@ -243,6 +243,11 @@
     document.getElementById("pageTitle").textContent = t;
     document.getElementById("pageSubtitle").textContent = sub;
 
+    const topbar = document.querySelector(".main-area .topbar");
+    if (topbar) {
+      topbar.className = "topbar theme-" + viewName;
+    }
+
     renderCurrentView();
   }
 
@@ -969,7 +974,7 @@
       <div class="panel-card">
         <div class="filter-bar">
           <input type="text" id="regSearch" placeholder="Cerca per nome${isAssoc ? " dell'associazione" : " e cognome"}..." value="${esc(state.filters.search)}" />
-          <button class="btn btn-primary" id="btnAddReg">+ ${isAssoc ? "Nuova Associazione" : "Nuova Persona Fisica"}</button>
+          <button type="button" class="btn btn-primary" id="btnAddReg" data-reg-table="${tableName}">+ ${isAssoc ? "Nuova Associazione" : "Nuova Persona Fisica"}</button>
         </div>
         <div class="text-sm text-muted" style="margin-bottom: 12px;">
           <strong>${filtered.length}</strong> ${isAssoc ? "associazioni/enti" : "persone fisiche"} · Clicca su un nominativo per aprire la scheda, l'associazione collegata, l'elenco autorizzazioni per anno o avviare una nuova autorizzazione.
@@ -1028,7 +1033,8 @@
       state.filters.search = e.target.value;
       renderRegistryView(container, tableName);
     });
-    bindClick("btnAddReg", () => openRegistryFormModal(tableName, null));
+    const addRegBtn = document.getElementById("btnAddReg");
+    if (addRegBtn) addRegBtn.onclick = () => openRegistryFormModal(tableName, null);
   }
 
   function openRegistryFormModal(tableName, existingId) {
@@ -3016,6 +3022,14 @@
     const btnSavePay = document.getElementById("btnSavePaymentAndReminders");
     if (btnSavePay) btnSavePay.addEventListener("click", savePaymentAndRemindersModal);
 
+
+    bindClick("viewContainer", ev => {
+      const regBtn = ev.target.closest("button[data-reg-table]");
+      if (regBtn) {
+        openRegistryFormModal(regBtn.dataset.regTable, null);
+      }
+    });
+
     // Modale stampa
     bindClick("closePrintModal", () => document.getElementById("printModal").classList.add("hidden"));
 
@@ -3316,6 +3330,8 @@
     fsState.dirHandle = await idbGetHandle("defaultDirHandle");
     fsState.fileHandle = await idbGetHandle("defaultFileHandle");
     updateArchiveBanner();
+    const topbar = document.querySelector(".main-area .topbar");
+    if (topbar) topbar.className = "topbar theme-" + (state.currentView || "dashboard");
     renderCurrentView();
   });
 
