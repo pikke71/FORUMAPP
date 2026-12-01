@@ -2218,10 +2218,26 @@
     };
   }
 
+  function buildCittadinoDigitaleBookmarklet(p) {
+    const payload = {
+      cfPiva: String(p.cfPiva || "").trim(),
+      ragioneSociale: String(p.intestatario || "").slice(0, 50),
+      email: String(p.email || "").slice(0, 255),
+      causale: String(p.causale || "").slice(0, 255),
+      importo: String(p.importo || "0.00")
+    };
+    const code = `(()=>{const d=${JSON.stringify(payload)};const chk=document.getElementById("dato_pagamento_chkCFItaliano_14380");if(chk&&!chk.checked&&d.cfPiva){chk.checked=true;chk.dispatchEvent(new Event("change",{bubbles:true}));}const setF=(sel,v)=>{const el=document.querySelector(sel);if(!el||!v)return false;el.focus();el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));return true;};let n=0;if(setF('input[name="dato_pagamento_14380"]',d.cfPiva))n++;if(setF('#dato_pagamento_14381',d.ragioneSociale))n++;if(setF('input[name="dato_pagamento_14383"]',d.email))n++;if(setF('#dato_pagamento_14384',d.causale))n++;if(setF('#dato_pagamento_14382',d.importo))n++;alert("Campi PagoPA compilati: "+n+"/5. Controlla i dati e premi Salva i dati.");})()`;
+    return "javascript:" + encodeURIComponent(code);
+  }
+
   function refreshPagoPaPreview() {
     const box = document.getElementById("pagopaSummaryPreview");
     if (!box) return;
     const p = buildPagoPaPayload();
+    const bmLink = document.getElementById("btnBookmarkletPagoPa");
+    if (bmLink) {
+      bmLink.href = buildCittadinoDigitaleBookmarklet(p);
+    }
     const copyRow = (label, val, mono = false) => `
       <div class="kv-item" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div style="min-width:0;">
@@ -2233,15 +2249,15 @@
     `;
     box.innerHTML = `
       <div class="detail-kv-grid">
-        ${copyRow("Intestatario / Soggetto", p.intestatario, false)}
-        ${copyRow("C.F. / Partita IVA", p.cfPiva, true)}
-        ${copyRow("Importo (€)", p.importoIt, true)}
-        ${copyRow("Email", p.email, false)}
-        ${copyRow("Telefono", p.telefono, true)}
+        ${copyRow("C. Fiscale/P. IVA (14380)", p.cfPiva, true)}
+        ${copyRow("Ragione Sociale / Nome (14381)", String(p.intestatario || "").slice(0, 50), false)}
+        ${copyRow("Email (14383)", p.email, false)}
+        ${copyRow("Importo € (14382)", p.importo, true)}
+        ${copyRow("Struttura", p.struttura, false)}
         ${copyRow("Comune", p.comune, false)}
       </div>
       <div class="mt-8">
-        ${copyRow("Causale Completa PagoPA", p.causale, false)}
+        ${copyRow("Causale versamento (14384)", String(p.causale || "").slice(0, 255), false)}
       </div>
     `;
   }

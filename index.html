@@ -16,7 +16,7 @@
       <div class="brand-box">
         <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
         <h1 class="brand-title">SPAZI <span>COMUNE</span></h1>
-        <div class="brand-version">Versione 0.4B</div>
+        <div class="brand-version">Versione 0.5B</div>
         <p class="brand-sub">La gestione degli spazi comunali, in un unico posto.</p>
       </div>
 
@@ -716,14 +716,15 @@
 
           <div class="fieldset-box mt-12" id="pagopaHelperBox" style="background: var(--lilac-50); border-color: var(--lilac-200);">
             <div class="fieldset-header-flex">
-              <span class="fieldset-title" style="margin:0; color: var(--lilac-700);">Compilazione Rapida PagoPA (Cittadino Digitale · Tipo 2867)</span>
+              <span class="fieldset-title" style="margin:0; color: var(--lilac-700);">Compilazione Automatica PagoPA · Cittadino Digitale (Tipo 2867)</span>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm btn-secondary" id="btnOpenPagoPaPrivacy">1. Apri Privacy PagoPA</button>
-                <button type="button" class="btn btn-sm btn-primary" id="btnOpenPagoPaForm">2. Apri Pagamento PagoPA</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="btnOpenPagoPaPrivacy">1. Privacy PagoPA</button>
+                <button type="button" class="btn btn-sm btn-secondary" id="btnOpenPagoPaForm">2. Apri Pagamento PagoPA</button>
+                <a class="btn btn-sm btn-primary" id="btnBookmarkletPagoPa" href="javascript:void(0)" title="Trascina questo pulsante nella barra dei preferiti del browser per compilare PagoPA in 1 clic">★ Preferito Auto-Compila PagoPA</a>
               </div>
             </div>
             <p class="text-xs text-muted" style="margin:0 0 10px;">
-              Apri la pagina di pagamento Cittadino Digitale e usa i pulsanti <strong>Copia</strong> qui sotto per incollare velocemente nei campi del portale senza dover aprire la console del browser.
+              <strong>Uso in 1 clic:</strong> trascina una sola volta <em>"★ Preferito Auto-Compila PagoPA"</em> nella barra dei preferiti del browser. Quando sei sulla pagina di pagamento Cittadino Digitale (campi <code>dato_pagamento_14380</code> ÷ <code>14384</code>), clicca il preferito nella barra per compilare tutto in automatico.
             </p>
             <div id="pagopaSummaryPreview"></div>
           </div>
