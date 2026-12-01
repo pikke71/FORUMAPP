@@ -16,7 +16,7 @@
       <div class="brand-box">
         <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
         <h1 class="brand-title">SPAZI <span>COMUNE</span></h1>
-        <div class="brand-version">Versione 0.81B</div>
+        <div class="brand-version">Versione 0.82B</div>
         <p class="brand-sub">La gestione degli spazi comunali, in un unico posto.</p>
       </div>
 
@@ -64,10 +64,10 @@
           <span>Tariffari Annuali (G.C.)</span>
         </button>
 
-        <div class="nav-group">ARCHIVIO &amp; MULTI-POSTAZIONE</div>
-        <button class="nav-item" data-view="sync">
+        <div class="nav-group">IMPOSTAZIONI &amp; ARCHIVIO</div>
+        <button class="nav-item" data-view="impostazioni">
           <span class="nav-dot dot-rose"></span>
-          <span>Sincronizzazione &amp; Backup</span>
+          <span>Impostazioni Cartella &amp; File</span>
         </button>
       </nav>
 
@@ -94,14 +94,11 @@
           </div>
         </div>
         <div class="topbar-actions">
-          <button type="button" class="btn btn-ghost" id="btnQuickExport" title="Esporta archivio JSON condivisibile">
-            ↓ Esporta JSON
+          <button type="button" class="btn btn-ghost" id="btnOpenSharedArchive" title="Apri e allinea l'archivio condiviso archivio-spazi.json">
+            📂 Apri Archivio
           </button>
-          <button type="button" class="btn btn-ghost" id="btnQuickImport" title="Importa o unisci file JSON da collega">
-            ↑ Importa / Unisci JSON
-          </button>
-          <button type="button" class="btn btn-secondary" id="btnCloseAndExport" title="Salva backup, esporta il file JSON aggiornato e prepara la chiusura turno">
-            ⏻ Chiudi ed esporta JSON
+          <button type="button" class="btn btn-secondary" id="btnSaveAndCloseArchive" title="Salva le modifiche direttamente sul file condiviso">
+            💾 Salva e Chiudi
           </button>
           <button type="button" class="btn btn-primary" id="btnNewMain">
             + Nuova Domanda / Autorizzazione
@@ -109,8 +106,24 @@
         </div>
       </header>
 
-      <div class="content-viewport" id="viewContainer">
-        <!-- Le viste vengono renderizzate dinamicamente da app.js -->
+      <div class="content-viewport">
+        <div class="archive-sync-banner" id="archiveSyncBanner">
+          <div class="archive-banner-info">
+            <span class="archive-banner-dot" id="archiveBannerDot"></span>
+            <div>
+              <strong id="archiveBannerTitle">Archivio condiviso non ancora collegato</strong>
+              <div class="text-xs text-muted" id="archiveBannerSub">Clicca su "Apri Archivio" per caricare e collegare il file condiviso (es. archivio-spazi.json).</div>
+            </div>
+          </div>
+          <div class="archive-banner-actions">
+            <span class="badge badge-draft hidden" id="unsavedDirtyBadge">Modifiche non ancora salvate sul file condiviso</span>
+            <button type="button" class="btn btn-sm btn-ghost" id="btnBannerOpenArchive">📂 Apri Archivio</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="btnBannerSaveArchive">💾 Salva su Archivio</button>
+          </div>
+        </div>
+        <div id="viewContainer">
+          <!-- Le viste vengono renderizzate dinamicamente da app.js -->
+        </div>
       </div>
     </main>
   </div>

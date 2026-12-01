@@ -77,12 +77,16 @@
     };
   }
 
-  function saveDatabase(reason = "") {
+  function saveDatabase(reason = "", markDirty = true) {
     const op = document.getElementById("operatorName").value.trim() || "Operatore";
     state.db.meta.updatedAt = new Date().toISOString();
     state.db.meta.updatedBy = op;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.db));
+    if (markDirty) {
+      fsState.hasUnsavedChanges = true;
+    }
     updateSidebarBadges();
+    updateArchiveBanner();
     const statusEl = document.getElementById("storageStatusText");
     if (statusEl) {
       const time = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
@@ -228,7 +232,7 @@
       persone: ["Anagrafica Persone Fisiche", "Rubrica richiedenti privati e verifica residenza nel Comune"],
       associazioni: ["Anagrafica Associazioni ed Enti", "Rubrica associazioni, comitati, scuole ed enti del terzo settore"],
       tariffari: ["Tariffari Annuali (Delibere G.C.)", "Aggiornamento tariffe, decorrenze e criteri in base alle delibere di Giunta"],
-      sync: ["Sincronizzazione & Condivisione Multi-PC", "Esportazione e unione sicura tra colleghi senza dipendere dal vecchio server"]
+      impostazioni: ["Impostazioni Cartella & File Condiviso", "Configura la cartella predefinita e il file unico archivio-spazi.json per l'ufficio"]
     };
     const [t, sub] = titles[viewName] || ["Spazi Comune", ""];
     document.getElementById("pageTitle").textContent = t;
@@ -248,7 +252,7 @@
     if (v === "persone") return renderRegistryView(container, "Anagrafica");
     if (v === "associazioni") return renderRegistryView(container, "Associazioni");
     if (v === "tariffari") return renderTariffsView(container);
-    if (v === "sync") return renderSyncView(container);
+    if (v === "impostazioni" || v === "sync") return renderSettingsView(container);
   }
 
   function updateSidebarBadges() {
@@ -1283,44 +1287,83 @@
     document.getElementById("btnNewTariffPlan").addEventListener("click", () => openTariffModal(null));
   }
 
-  // --- VISTA 5: SINCRONIZZAZIONE E CONDIVISIONE TRA COLLEGHI ---
-  function renderSyncView(container) {
+  // --- VISTA 5: IMPOSTAZIONI CARTELLA & FILE CONDIVISO ---
+  function renderSettingsView(container) {
+    const settings = getArchiveSettings();
+    const folderLabel = fsState.dirHandle
+      ? `Cartella attiva: <strong>${esc(fsState.dirHandle.name)}</strong>`
+      : settings.folderHint
+        ? `Ultima cartella selezionata: <strong>${esc(settings.folderHint)}</strong> (clicca "Scegli Cartella" per riattivarla)`
+        : "Nessuna cartella predefinita ancora selezionata";
+
+    const fileLabel = fsState.fileHandle
+      ? `File collegato: <strong>${esc(fsState.fileHandle.name)}</strong>`
+      : `Nome file predefinito: <strong>${esc(settings.fileName)}</strong>`;
+
     container.innerHTML = `
       <div class="stats-split">
         <div class="panel-card">
-          <h3 class="panel-title">1. Lavoro condiviso tra colleghi (senza server locale)</h3>
+          <h3 class="panel-title">1. Cartella Predefinita di Salvataggio (Consigliato)</h3>
           <p class="text-sm text-muted">
-            Poiché il server locale verrà dismesso, questa web app salva i dati in tempo reale nel browser e permette di scambiare o allineare l'archivio tramite file JSON (anche su cartella SharePoint/OneDrive condivisa).
+            Scegli una sola volta la cartella condivisa dell'ufficio (es. cartella su OneDrive/SharePoint o cartella locale condivisa). Da quel momento <strong>Apri Archivio</strong> e <strong>Salva e Chiudi</strong> leggeranno e aggiorneranno direttamente il file unico al suo interno.
           </p>
-          <ul class="text-sm" style="line-height:1.7; color: var(--ink-700);">
-            <li><strong>Esporta Archivio JSON:</strong> scarica l'intero database aggiornato (pratiche, anagrafiche e tariffari).</li>
-            <li><strong>Unisci Archivio Collega (Merge intelligente):</strong> importa il file di un collega unendo le nuove pratiche e mantenendo la versione più recente di ogni scheda senza sovrascrivere il lavoro altrui.</li>
-          </ul>
-          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
-            <button class="btn btn-primary" id="syncExportBtn">↓ Esporta Archivio Completo (.json)</button>
-            <button class="btn btn-secondary" id="syncMergeBtn">⇄ Unisci con File Collega (.json)</button>
+
+          <div class="fieldset-box" style="background: var(--bg-subtle);">
+            <div class="text-sm" style="margin-bottom:8px;">${folderLabel}</div>
+            <div class="text-sm" style="margin-bottom:12px;">${fileLabel}</div>
+
+            <div class="grid-2" style="align-items:end;">
+              <div class="field">
+                <label for="set_archive_filename">Nome file unico dell'archivio</label>
+                <input type="text" id="set_archive_filename" value="${esc(settings.fileName)}" placeholder="archivio-spazi.json" />
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" id="btnChooseDefaultFolder">📁 Scegli Cartella di Salvataggio</button>
+                <button type="button" class="btn btn-ghost" id="btnSaveSettingsName">Salva Nome File</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+            <button type="button" class="btn btn-secondary" id="settingsOpenNowBtn">📂 Apri e Allinea Archivio Ora</button>
+            <button type="button" class="btn btn-primary" id="settingsSaveNowBtn">💾 Salva Subito su Archivio</button>
           </div>
         </div>
 
         <div class="panel-card">
-          <h3 class="panel-title">2. Esportazione Tabella per Excel / Statistiche</h3>
-          <p class="text-sm text-muted">
-            Esporta l'elenco completo di tutte le autorizzazioni rilasciate in formato CSV apribile direttamente con Microsoft Excel per rendicontazioni e verifiche di ragioneria.
-          </p>
-          <div style="margin-top:16px;">
-            <button class="btn btn-ghost" id="syncExportCsvBtn">📊 Scarica Registro Autorizzazioni (.csv)</button>
+          <h3 class="panel-title">2. Procedura Semplificata per i Colleghi</h3>
+          <ol class="text-sm" style="line-height:1.75; color: var(--ink-700); padding-left:18px;">
+            <li><strong>All'inizio del lavoro:</strong> clicca <strong>📂 Apri Archivio</strong> in alto per caricare le ultime autorizzazioni inserite dai colleghi.</li>
+            <li><strong>Durante il lavoro:</strong> inserisci o modifica le autorizzazioni normalmente (l'app salva in automatico nel browser).</li>
+            <li><strong>Quando hai finito:</strong> clicca <strong>💾 Salva e Chiudi</strong> in alto per aggiornare direttamente <code>${esc(settings.fileName)}</code> nella cartella impostata.</li>
+          </ol>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-ghost" id="settingsExportCsvBtn">📊 Scarica Tabella Excel (.csv)</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="settingsBackupCopyBtn">↓ Scarica Copia di Sicurezza (.json)</button>
           </div>
-          <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
-          <div class="text-xs text-muted">
-            Ultimo salvataggio: <strong>${fmtDateIt(state.db.meta.updatedAt)}</strong> a cura di <strong>${esc(state.db.meta.updatedBy)}</strong>.
+          <div class="text-xs text-muted mt-12">
+            Ultimo salvataggio locale: <strong>${fmtDateIt(state.db.meta.updatedAt)}</strong> a cura di <strong>${esc(state.db.meta.updatedBy)}</strong>.
           </div>
         </div>
       </div>
     `;
 
-    document.getElementById("syncExportBtn").addEventListener("click", exportFullJson);
-    document.getElementById("syncMergeBtn").addEventListener("click", () => triggerJsonImport(true));
-    document.getElementById("syncExportCsvBtn").addEventListener("click", exportCsvReport);
+    document.getElementById("btnChooseDefaultFolder").addEventListener("click", selectDefaultArchiveFolder);
+    document.getElementById("btnSaveSettingsName").addEventListener("click", () => {
+      const val = document.getElementById("set_archive_filename").value.trim() || "archivio-spazi.json";
+      const cur = getArchiveSettings();
+      cur.fileName = val.endsWith(".json") ? val : `${val}.json`;
+      saveArchiveSettings(cur);
+      updateArchiveBanner();
+      renderSettingsView(container);
+      toast(`Nome file impostato su "${cur.fileName}".`);
+    });
+    document.getElementById("settingsOpenNowBtn").addEventListener("click", openSharedArchiveFlow);
+    document.getElementById("settingsSaveNowBtn").addEventListener("click", saveAndCloseSharedArchive);
+    document.getElementById("settingsExportCsvBtn").addEventListener("click", exportCsvReport);
+    document.getElementById("settingsBackupCopyBtn").addEventListener("click", exportFullJson);
   }
 
   // --- MODALE PRATICA / AUTORIZZAZIONE ---
@@ -2177,6 +2220,322 @@
     toast("File CSV scaricato.");
   }
 
+
+  // --- GESTIONE CARTELLA PREDEFINITA E FILE UNICO CONDIVISO (IndexedDB + File System Access API) ---
+  const FS_DB_NAME = "spazi_comune_fs_handles_v1";
+  const FS_STORE_NAME = "handles";
+  const SETTINGS_KEY = "spazi_comune_settings_v1";
+
+  let fsState = {
+    dirHandle: null,
+    fileHandle: null,
+    linkedLabel: "",
+    hasUnsavedChanges: false
+  };
+
+  function getArchiveSettings() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          fileName: (parsed.fileName || "archivio-spazi.json").trim() || "archivio-spazi.json",
+          folderHint: parsed.folderHint || ""
+        };
+      }
+    } catch {}
+    return { fileName: "archivio-spazi.json", folderHint: "" };
+  }
+
+  function saveArchiveSettings(settings) {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  }
+
+  function openHandleStore() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return resolve(null);
+      const req = indexedDB.open(FS_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(FS_STORE_NAME)) {
+          db.createObjectStore(FS_STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    });
+  }
+
+  async function idbSetHandle(key, handle) {
+    const db = await openHandleStore();
+    if (!db) return;
+    return new Promise(resolve => {
+      const tx = db.transaction(FS_STORE_NAME, "readwrite");
+      tx.objectStore(FS_STORE_NAME).put(handle, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  }
+
+  async function idbGetHandle(key) {
+    const db = await openHandleStore();
+    if (!db) return null;
+    return new Promise(resolve => {
+      const tx = db.transaction(FS_STORE_NAME, "readonly");
+      const req = tx.objectStore(FS_STORE_NAME).get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  }
+
+  async function verifyPermission(handle, readWrite = true) {
+    if (!handle) return false;
+    const opts = { mode: readWrite ? "readwrite" : "read" };
+    if ((await handle.queryPermission(opts)) === "granted") return true;
+    if ((await handle.requestPermission(opts)) === "granted") return true;
+    return false;
+  }
+
+  function updateArchiveBanner() {
+    const banner = document.getElementById("archiveSyncBanner");
+    const titleEl = document.getElementById("archiveBannerTitle");
+    const subEl = document.getElementById("archiveBannerSub");
+    const dirtyBadge = document.getElementById("unsavedDirtyBadge");
+    if (!banner || !titleEl || !subEl) return;
+
+    const settings = getArchiveSettings();
+    const isLinked = Boolean(fsState.fileHandle || fsState.dirHandle);
+
+    banner.classList.toggle("is-linked", isLinked && !fsState.hasUnsavedChanges);
+    banner.classList.toggle("is-dirty", fsState.hasUnsavedChanges);
+    if (dirtyBadge) dirtyBadge.classList.toggle("hidden", !fsState.hasUnsavedChanges);
+
+    if (fsState.dirHandle) {
+      titleEl.textContent = `Cartella collegata: ${fsState.dirHandle.name} (${settings.fileName})`;
+      subEl.textContent = fsState.hasUnsavedChanges
+        ? `Hai apportato modifiche: premi "Salva e Chiudi" per aggiornarle in ${fsState.dirHandle.name}/${settings.fileName}.`
+        : `Archivio sincronizzato con la cartella "${fsState.dirHandle.name}".`;
+    } else if (fsState.fileHandle) {
+      titleEl.textContent = `File condiviso collegato: ${fsState.fileHandle.name}`;
+      subEl.textContent = fsState.hasUnsavedChanges
+        ? `Hai apportato modifiche: premi "Salva e Chiudi" per sovrascrivere ${fsState.fileHandle.name}.`
+        : `Archivio pronto. Ogni modifica verrà salvata direttamente su ${fsState.fileHandle.name}.`;
+    } else {
+      titleEl.textContent = `Archivio condiviso (${settings.fileName}) non ancora aperto in questa sessione`;
+      subEl.textContent = `Premi "Apri Archivio" per caricare e collegare ${settings.fileName} (oppure configura la cartella predefinita in Impostazioni).`;
+    }
+  }
+
+  function mergeIncomingArchive(incoming) {
+    if (!incoming || !incoming.Prenotazioni || !incoming.Tariffari) {
+      throw new Error("Il file selezionato non è un archivio Spazi Comune valido.");
+    }
+    ["Prenotazioni", "Prenotazioni_CASA", "Prenotazioni_SALA", "Associazioni", "Tariffari"].forEach(tbl => {
+      const map = new Map((state.db[tbl] || []).map(item => [Number(item.ID), item]));
+      (incoming[tbl] || []).forEach(inc => {
+        const id = Number(inc.ID);
+        const cur = map.get(id);
+        if (!cur || (Number(inc._version) || 1) >= (Number(cur._version) || 1)) {
+          map.set(id, inc);
+        }
+      });
+      state.db[tbl] = Array.from(map.values());
+    });
+    const pMap = new Map((state.db.Anagrafica || []).map(item => [Number(item.IDANAG), item]));
+    (incoming.Anagrafica || []).forEach(inc => pMap.set(Number(inc.IDANAG), inc));
+    state.db.Anagrafica = Array.from(pMap.values());
+  }
+
+  async function selectDefaultArchiveFolder() {
+    if (!window.showDirectoryPicker) {
+      alert("Il browser in uso non supporta la selezione diretta della cartella. Usa Chrome o Edge su PC, oppure usa 'Apri Archivio'.");
+      return;
+    }
+    try {
+      const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+      fsState.dirHandle = dirHandle;
+      fsState.fileHandle = null;
+      await idbSetHandle("defaultDirHandle", dirHandle);
+      await idbSetHandle("defaultFileHandle", null);
+
+      const settings = getArchiveSettings();
+      settings.folderHint = dirHandle.name;
+      saveArchiveSettings(settings);
+
+      // Se il file archivio-spazi.json esiste già nella cartella, lo carica e lo unisce automaticamente
+      try {
+        const fh = await dirHandle.getFileHandle(settings.fileName, { create: false });
+        const file = await fh.getFile();
+        const text = await file.text();
+        if (text.trim()) {
+          mergeIncomingArchive(JSON.parse(text));
+          saveDatabase("Allineato da cartella", false);
+          toast(`Cartella "${dirHandle.name}" collegata e archivio "${settings.fileName}" caricato!`);
+        }
+      } catch {
+        toast(`Cartella "${dirHandle.name}" impostata. Il file "${settings.fileName}" verrà creato al primo salvataggio.`);
+      }
+
+      updateArchiveBanner();
+      renderCurrentView();
+    } catch (err) {
+      if (!err || err.name !== "AbortError") {
+        alert("Impossibile collegare la cartella: " + (err?.message || err));
+      }
+    }
+  }
+
+  async function openSharedArchiveFlow() {
+    const settings = getArchiveSettings();
+    try {
+      // 1. Se c'è una cartella predefinita già salvata, prova a leggere direttamente da lì
+      if (fsState.dirHandle) {
+        const ok = await verifyPermission(fsState.dirHandle, true);
+        if (ok) {
+          try {
+            const fh = await fsState.dirHandle.getFileHandle(settings.fileName, { create: false });
+            const file = await fh.getFile();
+            const text = await file.text();
+            if (text.trim()) {
+              mergeIncomingArchive(JSON.parse(text));
+              saveDatabase("Archivio aggiornato", false);
+              fsState.hasUnsavedChanges = false;
+              updateArchiveBanner();
+              renderCurrentView();
+              toast(`Archivio "${settings.fileName}" caricato dalla cartella "${fsState.dirHandle.name}"!`);
+              return;
+            }
+          } catch {
+            // Se non esiste ancora nella cartella, avvisa
+            toast(`File "${settings.fileName}" non ancora presente in "${fsState.dirHandle.name}". Verrà creato al salvataggio.`);
+            updateArchiveBanner();
+            return;
+          }
+        }
+      }
+
+      // 2. Se c'è un fileHandle già memorizzato, chiedi permesso e ricaricalo
+      if (fsState.fileHandle) {
+        const ok = await verifyPermission(fsState.fileHandle, true);
+        if (ok) {
+          const file = await fsState.fileHandle.getFile();
+          const text = await file.text();
+          if (text.trim()) {
+            mergeIncomingArchive(JSON.parse(text));
+            saveDatabase("Archivio aggiornato", false);
+            fsState.hasUnsavedChanges = false;
+            updateArchiveBanner();
+            renderCurrentView();
+            toast(`Archivio "${fsState.fileHandle.name}" ricaricato e allineato!`);
+            return;
+          }
+        }
+      }
+
+      // 3. Altrimenti apri il selettore file standard (File System Access API o fallback <input type="file">)
+      if (window.showOpenFilePicker) {
+        const [fh] = await window.showOpenFilePicker({
+          multiple: false,
+          types: [{
+            description: "Archivio JSON Spazi Comune",
+            accept: { "application/json": [".json"] }
+          }]
+        });
+        fsState.fileHandle = fh;
+        await idbSetHandle("defaultFileHandle", fh);
+        const file = await fh.getFile();
+        const text = await file.text();
+        if (text.trim()) {
+          mergeIncomingArchive(JSON.parse(text));
+        }
+        saveDatabase("Archivio collegato", false);
+        fsState.hasUnsavedChanges = false;
+        updateArchiveBanner();
+        renderCurrentView();
+        toast(`Archivio "${fh.name}" aperto e allineato!`);
+      } else {
+        triggerJsonImport(true);
+      }
+    } catch (err) {
+      if (!err || err.name !== "AbortError") {
+        alert("Errore durante l'apertura dell'archivio: " + (err?.message || err));
+      }
+    }
+  }
+
+  async function saveAndCloseSharedArchive() {
+    saveDatabase("Salvataggio archivio", false);
+    const settings = getArchiveSettings();
+    const jsonPayload = JSON.stringify(state.db, null, 2);
+
+    try {
+      // 1. Se è configurata una cartella predefinita, scrivi direttamente `archivio-spazi.json` lì dentro
+      if (fsState.dirHandle) {
+        const ok = await verifyPermission(fsState.dirHandle, true);
+        if (ok) {
+          const fh = await fsState.dirHandle.getFileHandle(settings.fileName, { create: true });
+          const writable = await fh.createWritable();
+          await writable.write(jsonPayload);
+          await writable.close();
+          fsState.hasUnsavedChanges = false;
+          updateArchiveBanner();
+          toast(`Salvato direttamente in "${fsState.dirHandle.name}/${settings.fileName}". Ora puoi chiudere la pagina.`);
+          return;
+        }
+      }
+
+      // 2. Se c'è un file condiviso collegato in questa sessione, sovrascrivilo direttamente
+      if (fsState.fileHandle) {
+        const ok = await verifyPermission(fsState.fileHandle, true);
+        if (ok) {
+          const writable = await fsState.fileHandle.createWritable();
+          await writable.write(jsonPayload);
+          await writable.close();
+          fsState.hasUnsavedChanges = false;
+          updateArchiveBanner();
+          toast(`Salvato direttamente su "${fsState.fileHandle.name}". Ora puoi chiudere la pagina.`);
+          return;
+        }
+      }
+
+      // 3. Prima volta senza cartella/file collegato: chiedi dove salvare `archivio-spazi.json` e ricordalo
+      if (window.showSaveFilePicker) {
+        const fh = await window.showSaveFilePicker({
+          suggestedName: settings.fileName,
+          types: [{
+            description: "Archivio JSON Spazi Comune",
+            accept: { "application/json": [".json"] }
+          }]
+        });
+        fsState.fileHandle = fh;
+        await idbSetHandle("defaultFileHandle", fh);
+        const writable = await fh.createWritable();
+        await writable.write(jsonPayload);
+        await writable.close();
+        fsState.hasUnsavedChanges = false;
+        updateArchiveBanner();
+        toast(`Archivio salvato in "${fh.name}" e collegato per i prossimi salvataggi.`);
+        return;
+      }
+
+      // 4. Fallback per browser che non supportano File System Access API
+      const blob = new Blob([jsonPayload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = settings.fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+      fsState.hasUnsavedChanges = false;
+      updateArchiveBanner();
+      toast(`File "${settings.fileName}" scaricato.`);
+    } catch (err) {
+      if (!err || err.name !== "AbortError") {
+        alert("Errore durante il salvataggio del file condiviso: " + (err?.message || err));
+      }
+    }
+  }
+
   // --- EVENT LISTENERS GLOBALI ---
   function bindEvents() {
     document.querySelectorAll(".nav-item").forEach(btn => {
@@ -2194,8 +2553,15 @@
       const mapViewToTable = { forum: "Prenotazioni", casa: "Prenotazioni_CASA", sala: "Prenotazioni_SALA" };
       openPracticeModal(mapViewToTable[state.currentView] || "Prenotazioni", null);
     });
-    document.getElementById("btnQuickExport").addEventListener("click", exportFullJson);
-    document.getElementById("btnQuickImport").addEventListener("click", () => triggerJsonImport(true));
+    const btnOpenArch = document.getElementById("btnOpenSharedArchive");
+    if (btnOpenArch) btnOpenArch.addEventListener("click", openSharedArchiveFlow);
+    const btnBannerOpen = document.getElementById("btnBannerOpenArchive");
+    if (btnBannerOpen) btnBannerOpen.addEventListener("click", openSharedArchiveFlow);
+
+    const btnSaveArch = document.getElementById("btnSaveAndCloseArchive");
+    if (btnSaveArch) btnSaveArch.addEventListener("click", saveAndCloseSharedArchive);
+    const btnBannerSave = document.getElementById("btnBannerSaveArchive");
+    if (btnBannerSave) btnBannerSave.addEventListener("click", saveAndCloseSharedArchive);
 
     // Tabs modale pratica
     document.querySelectorAll("#practiceTabs .tab-btn").forEach(btn => {
@@ -2357,8 +2723,6 @@
     }
 
 
-    const btnCloseExport = document.getElementById("btnCloseAndExport");
-    if (btnCloseExport) btnCloseExport.addEventListener("click", closeAndExportDatabase);
 
     const btnOpenPriv = document.getElementById("btnOpenPagoPaPrivacy");
     if (btnOpenPriv) btnOpenPriv.addEventListener("click", () => window.open(PAGOPA_PRIVACY_URL, "_blank", "noopener"));
@@ -2686,10 +3050,20 @@
   };
 
   // Avvio
-  document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", async () => {
     state.db = loadDatabase();
     bindEvents();
     updateSidebarBadges();
+    fsState.dirHandle = await idbGetHandle("defaultDirHandle");
+    fsState.fileHandle = await idbGetHandle("defaultFileHandle");
+    updateArchiveBanner();
     renderCurrentView();
+  });
+
+  window.addEventListener("beforeunload", e => {
+    if (fsState.hasUnsavedChanges) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
   });
 })();
