@@ -16,6 +16,7 @@
       <div class="brand-box">
         <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
         <h1 class="brand-title">SPAZI <span>COMUNE</span></h1>
+        <div class="brand-version">Versione 0.1B</div>
         <p class="brand-sub">La gestione degli spazi comunali, in un unico posto.</p>
       </div>
 
@@ -524,6 +525,18 @@
                 <label for="f_NOTE">Note particolari (riportate in autorizzazione)</label>
                 <input type="text" id="f_NOTE" placeholder="Eventuali prescrizioni o annotazioni..." />
               </div>
+            </div>
+
+            <div class="fieldset-box mt-12" style="background: var(--bg-subtle);">
+              <div class="fieldset-header-flex">
+                <span class="fieldset-title" style="margin:0;">Documenti Allegati (PDF Domanda ed altri file)</span>
+                <label class="btn btn-sm btn-secondary" style="cursor:pointer; margin:0;">
+                  + Carica PDF / Documenti
+                  <input type="file" id="f_attachments_input" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx" multiple style="display:none;" />
+                </label>
+              </div>
+              <p class="text-xs text-muted" style="margin:0 0 8px;">Puoi allegare il PDF della domanda protocollata, deleghe, planimetrie o altri documenti (max ~4 MB per file).</p>
+              <div id="f_attachments_list" class="attachments-list"></div>
             </div>
           </div>
         </section>

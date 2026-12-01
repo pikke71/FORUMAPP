@@ -1003,7 +1003,8 @@
       DATAANNULLATO: "",
       MOTIVIANNULLATO: "",
       _categoriaTariffa: "",
-      _durataBreve: true
+      _durataBreve: true,
+        _attachments: []
     };
 
     document.getElementById("registryDetailModal").classList.add("hidden");
@@ -1253,6 +1254,7 @@
     updateFacilitySpecificFields(tableName);
     populateTariffCategoryDropdown(tableName, r);
     refreshTotalsDisplay();
+    renderAttachmentsList(r._attachments || []);
 
     const issued = Number(r.NUMAUTORIZZAZIONE) > 0;
     document.getElementById("btnPrintAuthFromModal").classList.toggle("hidden", !issued);
@@ -1340,6 +1342,7 @@
       NOTE: document.getElementById("f_NOTE").value.trim(),
       _categoriaTariffa: document.getElementById("f_CATEGORIA_TARIFFA").value,
       _durataBreve: document.getElementById("f_DURATA_FASCIA").value === "breve",
+      _attachments: (currentEditingRow && currentEditingRow.data && Array.isArray(currentEditingRow.data._attachments)) ? currentEditingRow.data._attachments : [],
       COSTOSALA: Number(document.getElementById("f_COSTOSALA").value) || 0,
       COSTOPULIZIA: Number(document.getElementById("f_COSTOPULIZIA").value) || 0,
       COSTOCUCINA: Number(document.getElementById("f_COSTOCUCINA").value) || 0,
@@ -1514,121 +1517,117 @@
       : "Si prega di osservare l'orario autorizzato e di provvedere a propria cura a differenziare e smaltire dopo l'evento i rifiuti prodotti";
 
     const html = `
-      ${r.ANNULLATO ? `<div class="a4-watermark-cancelled">ANNULLATA</div>` : ""}
-      <img src="${window.SPAZI_SEED.headerImage}" alt="Comune di San Martino di Venezze" class="a4-header-img" />
-      <div class="a4-title">${titleStructure}</div>
-      <div class="a4-num-line">
-        ATTO N. ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix} / ${r.ANNOAUTORIZZAZIONE} DEL ${fmtDateIt(r.DATAAUTORIZZAZIONE)}
-      </div>
+      <div class="a4-page a4-page-first">
+        ${r.ANNULLATO ? `<div class="a4-watermark-cancelled">ANNULLATA</div>` : ""}
+        <img src="${window.SPAZI_SEED.headerImage}" alt="Comune di San Martino di Venezze" class="a4-header-img" />
+        <div class="a4-title">${titleStructure}</div>
+        <div class="a4-num-line">
+          ATTO N. ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix} / ${r.ANNOAUTORIZZAZIONE} DEL ${fmtDateIt(r.DATAAUTORIZZAZIONE)}
+        </div>
 
-      <div class="a4-boxed-section">
-        <div class="a4-section-title">1. Dati del Richiedente</div>
-        <table class="a4-grid">${holderBlock}</table>
-      </div>
+        <div class="a4-boxed-section">
+          <div class="a4-section-title">1. Dati del Richiedente</div>
+          <table class="a4-grid">${holderBlock}</table>
+        </div>
 
-      <div class="a4-boxed-section">
-        <div class="a4-section-title">2. Dati dell'Autorizzazione</div>
-        <table class="a4-grid">
-          <tr><td class="a4-lbl">RICHIESTA DEL</td><td>${fmtDateIt(r.DATADOMANDA)} — Prot. n. ${esc(r.PROTDOMANDA || "—")}</td></tr>
-          <tr><td class="a4-lbl">PERIODO UTILIZZO</td><td>Dal <strong>${fmtDateIt(r.DAL)}</strong> al <strong>${fmtDateIt(r.AL)}</strong> (Giorni: ${r.GIORNI || 1} · Utilizzi: ${r.PLURIUTILIZZO || 1})</td></tr>
-          <tr><td class="a4-lbl">ORARIO</td><td>Dalle ore <strong>${esc(r.DAORA || "—")}</strong> alle ore <strong>${esc(r.AORA || "—")}</strong></td></tr>
-          <tr><td class="a4-lbl">EVENTO PREVISTO</td><td><strong>${esc(r.RICHIESTA || "—")}</strong></td></tr>
-          <tr><td class="a4-lbl">REFERENTE SUL LUOGO</td><td>${esc(r.REFERENTE || r.RICHIEDENTE || "—")}</td></tr>
+        <div class="a4-boxed-section">
+          <div class="a4-section-title">2. Dati dell'Autorizzazione</div>
+          <table class="a4-grid">
+            <tr><td class="a4-lbl">RICHIESTA DEL</td><td>${fmtDateIt(r.DATADOMANDA)} — Prot. n. ${esc(r.PROTDOMANDA || "—")}</td></tr>
+            <tr><td class="a4-lbl">PERIODO UTILIZZO</td><td>Dal <strong>${fmtDateIt(r.DAL)}</strong> al <strong>${fmtDateIt(r.AL)}</strong> (Giorni: ${r.GIORNI || 1} · Utilizzi: ${r.PLURIUTILIZZO || 1})</td></tr>
+            <tr><td class="a4-lbl">ORARIO</td><td>Dalle ore <strong>${esc(r.DAORA || "—")}</strong> alle ore <strong>${esc(r.AORA || "—")}</strong></td></tr>
+            <tr><td class="a4-lbl">EVENTO PREVISTO</td><td><strong>${esc(r.RICHIESTA || "—")}</strong></td></tr>
+            <tr><td class="a4-lbl">REFERENTE SUL LUOGO</td><td>${esc(r.REFERENTE || r.RICHIEDENTE || "—")}</td></tr>
+          </table>
+        </div>
+
+        <div class="a4-section-title">3. Tariffa di Utilizzo e Dettaglio Costi (IVA inclusa)</div>
+        <table class="a4-cost-table">
+          <thead>
+            <tr>
+              <th>Voce di utilizzo / servizio</th>
+              <th style="width:22%; text-align:right;">Importo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Utilizzo sala (${r.GIORNI || 1} gg)</td><td style="text-align:right;">${fmtEur(r.COSTOSALA)}</td></tr>
+            ${Number(r.COSTOCUCINA) > 0 ? `<tr><td>Utilizzo cucina (${r.GIORNICUCINA || r.GIORNI || 1} gg)</td><td style="text-align:right;">${fmtEur(r.COSTOCUCINA)}</td></tr>` : ""}
+            ${Number(r.COSTOPULIZIA) > 0 ? `<tr><td>Pulizia sala</td><td style="text-align:right;">${fmtEur(r.COSTOPULIZIA)}</td></tr>` : ""}
+            ${Number(r.COSTOPULIZIACUCINA) > 0 ? `<tr><td>Pulizia cucina</td><td style="text-align:right;">${fmtEur(r.COSTOPULIZIACUCINA)}</td></tr>` : ""}
+            ${Number(r.COSTOAUDIO) > 0 ? `<tr><td>Impianto audio e video con operatore</td><td style="text-align:right;">${fmtEur(r.COSTOAUDIO)}</td></tr>` : ""}
+            ${Number(r.COSTOCAUZIONE) > 0 ? `<tr><td>Cauzione</td><td style="text-align:right;">${fmtEur(r.COSTOCAUZIONE)}</td></tr>` : ""}
+            <tr>
+              <td><strong>Imponibile: ${fmtEur(r.IMPONIBILE)} · IVA 22%: ${fmtEur(r.IVA)}</strong></td>
+              <td style="text-align:right;"><strong>Totale: ${fmtEur(r.TARIFFATOT)}</strong></td>
+            </tr>
+            <tr>
+              <td><strong>TOTALE EFFETTIVO DA PAGARE</strong> ${r.GRATUITO ? `(Esente: ${esc(r.MOTIVOGRATIS)})` : ""}</td>
+              <td style="text-align:right; font-size:10.5pt;"><strong>${fmtEur(r.DAPAGARE)}</strong></td>
+            </tr>
+          </tbody>
         </table>
+        ${giuntaNote}
+        <div class="a4-notes-line"><strong>NOTE PARTICOLARI:</strong> ${noteText}</div>
+
+        <div class="a4-pagopa">
+          <p style="margin:0 0 4px;">Il soggetto utilizzatore si impegna a versare tempestivamente la somma complessiva comprensiva di IVA, per l'utilizzo dell'impianto nel periodo richiesto, scegliendo una delle seguenti modalità:</p>
+          <p style="margin:0 0 4px;">utilizzando il sistema <strong>PAGO PA</strong> disponibile sul sito internet <strong>www.venezze.it</strong> sezione <strong>PAGOPA SAN MARTINO DI VENEZZE</strong> Pagamenti spontanei Anonimi), selezionare Pagamento Spontaneo - DIRITTI VARI con la causale: <strong>“${fac.causalePagoPA}”</strong></p>
+          <p style="margin:0 0 2px;"><strong>presso lo sportello comunale - Ufficio Segreteria - Servizi Demografici (solo con POS)</strong></p>
+          <p style="margin:0 0 4px;"><strong><u>dall'APP MUNICIPIUM</u></strong> - Servizi Online - Pagamenti Digitali - pagamento spontaneo - Diritti vari.</p>
+          <p style="margin:0;">Oppure con l'avviso di pagamento allegato: presso gli <strong>Esercizi Commerciali</strong> autorizzati all'incasso PAGOPA (SISAL, Lottomatica, Banca); presso le <strong>Agenzie del suo Istituto Bancario</strong>; presso gli <strong>Uffici Postali</strong>.</p>
+        </div>
       </div>
 
-      <div class="a4-section-title">3. Tariffa di Utilizzo e Dettaglio Costi (IVA inclusa)</div>
-      <table class="a4-cost-table">
-        <thead>
-          <tr>
-            <th>Voce di utilizzo / servizio</th>
-            <th style="width:22%; text-align:right;">Importo</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Utilizzo sala (${r.GIORNI || 1} gg)</td><td style="text-align:right;">${fmtEur(r.COSTOSALA)}</td></tr>
-          ${Number(r.COSTOCUCINA) > 0 ? `<tr><td>Utilizzo cucina (${r.GIORNICUCINA || r.GIORNI || 1} gg)</td><td style="text-align:right;">${fmtEur(r.COSTOCUCINA)}</td></tr>` : ""}
-          ${Number(r.COSTOPULIZIA) > 0 ? `<tr><td>Pulizia sala</td><td style="text-align:right;">${fmtEur(r.COSTOPULIZIA)}</td></tr>` : ""}
-          ${Number(r.COSTOPULIZIACUCINA) > 0 ? `<tr><td>Pulizia cucina</td><td style="text-align:right;">${fmtEur(r.COSTOPULIZIACUCINA)}</td></tr>` : ""}
-          ${Number(r.COSTOAUDIO) > 0 ? `<tr><td>Impianto audio e video con operatore</td><td style="text-align:right;">${fmtEur(r.COSTOAUDIO)}</td></tr>` : ""}
-          ${Number(r.COSTOCAUZIONE) > 0 ? `<tr><td>Cauzione</td><td style="text-align:right;">${fmtEur(r.COSTOCAUZIONE)}</td></tr>` : ""}
-          <tr>
-            <td><strong>Imponibile: ${fmtEur(r.IMPONIBILE)} · IVA 22%: ${fmtEur(r.IVA)}</strong></td>
-            <td style="text-align:right;"><strong>Totale: ${fmtEur(r.TARIFFATOT)}</strong></td>
-          </tr>
-          <tr>
-            <td><strong>TOTALE EFFETTIVO DA PAGARE</strong> ${r.GRATUITO ? `(Esente: ${esc(r.MOTIVOGRATIS)})` : ""}</td>
-            <td style="text-align:right; font-size:11.5pt;"><strong>${fmtEur(r.DAPAGARE)}</strong></td>
-          </tr>
-        </tbody>
-      </table>
-      ${giuntaNote}
-      <p><strong>NOTE PARTICOLARI:</strong> ${noteText}</p>
+      <div class="a4-page a4-page-last">
+        ${r.ANNULLATO ? `<div class="a4-watermark-cancelled">ANNULLATA</div>` : ""}
+        <img src="${window.SPAZI_SEED.headerImage}" alt="Comune di San Martino di Venezze" class="a4-header-img" />
+        <div class="a4-clauses">
+          <p><strong>Ai sensi dell'art. 8 del vigente Regolamento Comunale per l'utilizzo della struttura, è fatto obbligo a ciascun soggetto utilizzatore:</strong></p>
+          <ol type="a">
+            <li>di individuare un responsabile/referente per l'utilizzo della struttura; in mancanza di tale indicazione, si farà riferimento legale al rappresentante dell'associazione o del soggetto autorizzato all'utilizzo della struttura;</li>
+            <li>di garantire la presenza del concessionario o suo delegato responsabile durante il periodo d'uso al fine di garantire l'osservanza del presente Regolamento;</li>
+            <li>di comunicare il referente responsabile dell'utilizzo dell'impianto di allarme, al quale verranno comunicate, con obbligo di riservatezza, le modalità di funzionamento del medesimo stabilite dal competente ufficio tecnico;</li>
+            <li>di apporre la firma nell'apposito registro presenze, a conferma dell'attività svolta e per eventuali osservazioni;</li>
+            <li>di richiedere preventivamente l'assenso ad utilizzare strumentazione e/o attrezzatura non in dotazione della struttura;</li>
+            <li>di fare segnalazione immediata all'Amministrazione comunale di eventuali danni riscontrati o provocati;</li>
+            <li>di garantire la diminuzione dell'intensità della musica dalle ore 23,00 alle ore 1,00 in modo da non arrecare disturbo alla quiete pubblica;</li>
+            <li>di riconsegnare i locali, le attrezzature e gli arredi, al termine dell'utilizzo, nelle medesime condizioni in cui sono stati consegnati ed in perfetto stato, compresa la pulizia con prodotti idonei, presenti nella struttura e forniti dal Comune. Qualora invece la pulizia non venga eseguita, l'utilizzatore è tenuto a corrispondere all'ente la tariffa prevista per le pulizie;</li>
+            <li>di occuparsi, al termine dell'utilizzo, dello spegnimento delle apparecchiature elettriche e della chiusura attenta dei vari ingressi, comprese le finestre.</li>
+          </ol>
 
-      <div class="a4-pagopa">
-        <p style="margin:0 0 6px;">Il soggetto utilizzatore si impegna a versare tempestivamente la somma complessiva comprensiva di IVA, per l'utilizzo dell'impianto nel periodo richiesto, scegliendo una delle seguenti modalità:</p>
-        <p style="margin:0 0 6px;">utilizzando il sistema <strong>PAGO PA</strong> disponibile sul sito internet <strong>www.venezze.it</strong> sezione <strong>PAGOPA SAN MARTINO DI VENEZZE</strong> Pagamenti spontanei Anonimi), selezionare Pagamento Spontaneo - DIRITTI VARI con la causale: <strong>“${fac.causalePagoPA}”</strong></p>
-        <p style="margin:0 0 4px;"><strong>presso lo sportello comunale - Ufficio Segreteria - Servizi Demografici (solo con POS)</strong></p>
-        <p style="margin:0 0 6px;"><strong><u>dall'APP MUNICIPIUM</u></strong> - Servizi Online - Pagamenti Digitali - pagamento spontaneo - Diritti vari.</p>
-        <p style="margin:0;">Oppure con l'avviso di pagamento allegato:<br/>
-        presso gli <strong>Esercizi Commerciali</strong> autorizzati all'incasso PAGOPA (SISAL, Lottomatica, Banca);<br/>
-        presso le <strong>Agenzie del suo Istituto Bancario</strong><br/>
-        presso gli <strong>Uffici Postali</strong>.</p>
-      </div>
+          <p>E' fatto inoltre obbligo a tutti gli utenti di usare tutti gli accorgimenti necessari affinché vengano rispettate scrupolosamente le norme di igiene e decoro, lasciando tutti gli ambienti puliti ed ordinati al termine dell'utilizzo.</p>
 
-      <div class="a4-page-break"></div>
+          <p>Nel caso in cui il soggetto utilizzi, per la somministrazione di alimenti e bevande, le attrezzature in dotazione alla struttura, è obbligato all'osservanza delle norme vigenti in materia sanitaria, ivi compresa l'attivazione dei necessari procedimenti tramite il portale SUAP.</p>
 
-      <img src="${window.SPAZI_SEED.headerImage}" alt="Comune di San Martino di Venezze" class="a4-header-img" />
-      <div class="a4-clauses">
-        <p><strong>Ai sensi dell'art. 8 del vigente Regolamento Comunale per l'utilizzo della struttura, è fatto obbligo a ciascun soggetto utilizzatore:</strong></p>
-        <ol type="a">
-          <li>di individuare un responsabile/referente per l'utilizzo della struttura; in mancanza di tale indicazione, si farà riferimento legale al rappresentante dell'associazione o del soggetto autorizzato all'utilizzo della struttura;</li>
-          <li>di garantire la presenza del concessionario o suo delegato responsabile durante il periodo d'uso al fine di garantire l'osservanza del presente Regolamento;</li>
-          <li>di comunicare il referente responsabile dell'utilizzo dell'impianto di allarme, al quale verranno comunicate, con obbligo di riservatezza, le modalità di funzionamento del medesimo stabilite dal competente ufficio tecnico;</li>
-          <li>di apporre la firma nell'apposito registro presenze, a conferma dell'attività svolta e per eventuali osservazioni;</li>
-          <li>di richiedere preventivamente l'assenso ad utilizzare strumentazione e/o attrezzatura non in dotazione della struttura;</li>
-          <li>di fare segnalazione immediata all'Amministrazione comunale di eventuali danni riscontrati o provocati;</li>
-          <li>di garantire la diminuzione dell'intensità della musica dalle ore 23,00 alle ore 1,00 in modo da non arrecare disturbo alla quiete pubblica;</li>
-          <li>di riconsegnare i locali, le attrezzature e gli arredi, al termine dell'utilizzo, nelle medesime condizioni in cui sono stati consegnati ed in perfetto stato, compresa la pulizia con prodotti idonei, presenti nella struttura e forniti dal Comune. Qualora invece la pulizia non venga eseguita, l'utilizzatore è tenuto a corrispondere all'ente la tariffa prevista per le pulizie;</li>
-          <li>di occuparsi, al termine dell'utilizzo, dello spegnimento delle apparecchiature elettriche e della chiusura attenta dei vari ingressi, comprese le finestre.</li>
-        </ol>
+          <p>La presente autorizzazione non permette al titolare altre attività per le quali sono prescritte apposite autorizzazioni ed è accordata: a) senza pregiudizio dei diritti di terzi; b) con l'obbligo di riparare tutti gli eventuali danni derivanti dall'occupazione e di riconsegnare lo spazio assegnato nello stesso stato in cui si trovava al momento della consegna.</p>
 
-        <p>E' fatto inoltre obbligo a tutti gli utenti di usare tutti gli accorgimenti necessari affinché vengano rispettate scrupolosamente le norme di igiene e decoro, lasciando tutti gli ambienti puliti ed ordinati al termine dell'utilizzo.</p>
+          <p>L'Amministrazione Comunale declina ogni responsabilità per danni a cose e persone che si dovessero verificare durante l'effettuazione dell'iniziativa di intrattenimento in questione, responsabilità che si intende a carico del richiedente, come da assunzione di responsabilità pervenuta unitamente alla richiesta di utilizzo dell'impianto. La presente autorizzazione è comunque subordinata all'osservanza di tutte le disposizioni in materia di pubblici spettacoli, di igiene e di sicurezza e prevenzione incendi.</p>
 
-        <p>Nel caso in cui il soggetto utilizzi, per la somministrazione di alimenti e bevande, le attrezzature in dotazione alla struttura, è obbligato all'osservanza delle norme vigenti in materia sanitaria, ivi compresa l'attivazione dei necessari procedimenti tramite il portale SUAP.</p>
+          <p style="margin-top:6px;"><strong>Al fine di assicurare un corretto e ordinato uso del Centro Polivalente, a norma dell'art. 7 del vigente Regolamento Comunale per l'utilizzo della struttura (Norme di comportamento generale), è tassativamente vietato:</strong></p>
+          <ol type="a">
+            <li>svolgere attività diverse da quelle consentite e/o autorizzate;</li>
+            <li>utilizzare la struttura al di fuori degli orari consentiti e/o autorizzati;</li>
+            <li>accedere ed utilizzare la struttura in assenza di specifica autorizzazione;</li>
+            <li>detenere le chiavi di accesso della struttura senza regolare autorizzazione, ovvero duplicare le chiavi che vengono fornite al richiedente, pena la sanzione pecuniaria, pari a Euro 200,00, nonchè formale denuncia per appropriazione indebita;</li>
+            <li>sub-concedere parzialmente o totalmente a terzi gli spazi avuti in uso;</li>
+            <li>spostare le attrezzature di proprietà comunale senza la preventiva autorizzazione dell'Amministrazione Comunale o usare le stesse attrezzature al di fuori della struttura cui sono destinate;</li>
+            <li>apportare modifiche ad impianti fissi o mobili o introdurre altri impianti fissi o mobili senza il preventivo consenso dell'amministrazione comunale; eventuali strutture ed impianti autorizzati dovranno essere rimossi al termine della concessione;</li>
+            <li>depositare materiale privato nella struttura o in altri locali in assenza di specifica autorizzazione scritta;</li>
+            <li>sporcare o imbrattare la struttura e/o le sue pertinenze e/o le relative attrezzature e servizi;</li>
+            <li>utilizzare la struttura come sede di associazioni;</li>
+            <li>protrarre oltre le ore 1,00 qualsiasi attività musicale o che comunque possa arrecare disturbo alla quiete pubblica;</li>
+            <li>somministrare bevande alcoliche ai minorenni, così come previsto dalle vigenti disposizioni in materia.</li>
+          </ol>
+        </div>
 
-        <p>La presente autorizzazione non permette al titolare altre attività per le quali sono prescritte apposite autorizzazioni ed è accordata:<br/>
-        a) senza pregiudizio dei diritti di terzi;<br/>
-        b) con l'obbligo di riparare tutti gli eventuali danni derivanti dall'occupazione e di riconsegnare lo spazio assegnato nello stesso stato in cui si trovava al momento della consegna.</p>
+        ${r.ANNULLATO ? `<p style="color:#991239; font-weight:bold; margin-top:6px;">ATTO ANNULLATO in data ${fmtDateIt(r.DATAANNULLATO)} — Motivo: ${esc(r.MOTIVIANNULLATO)}</p>` : ""}
 
-        <p>L'Amministrazione Comunale declina ogni responsabilità per danni a cose e persone che si dovessero verificare durante l'effettuazione dell'iniziativa di intrattenimento in questione, responsabilità che si intende a carico del richiedente, come da assunzione di responsabilità pervenuta unitamente alla richiesta di utilizzo dell'impianto.</p>
-
-        <p>La presente autorizzazione è comunque subordinata all'osservanza di tutte le disposizioni in materia di pubblici spettacoli, di igiene e di sicurezza e prevenzione incendi.</p>
-
-        <p style="margin-top:12px;"><strong>Al fine di assicurare un corretto e ordinato uso del Centro Polivalente, a norma dell'art. 7 del vigente Regolamento Comunale per l'utilizzo della struttura (Norme di comportamento generale), è tassativamente vietato:</strong></p>
-        <ol type="a">
-          <li>svolgere attività diverse da quelle consentite e/o autorizzate;</li>
-          <li>utilizzare la struttura al di fuori degli orari consentiti e/o autorizzati;</li>
-          <li>accedere ed utilizzare la struttura in assenza di specifica autorizzazione;</li>
-          <li>detenere le chiavi di accesso della struttura senza regolare autorizzazione, ovvero duplicare le chiavi che vengono fornite al richiedente, pena la sanzione pecuniaria, pari a Euro 200,00, nonchè formale denuncia per appropriazione indebita;</li>
-          <li>sub-concedere parzialmente o totalmente a terzi gli spazi avuti in uso;</li>
-          <li>spostare le attrezzature di proprietà comunale senza la preventiva autorizzazione dell'Amministrazione Comunale o usare le stesse attrezzature al di fuori della struttura cui sono destinate;</li>
-          <li>apportare modifiche ad impianti fissi o mobili o introdurre altri impianti fissi o mobili senza il preventivo consenso dell'amministrazione comunale; eventuali strutture ed impianti autorizzati dovranno essere rimossi al termine della concessione;</li>
-          <li>depositare materiale privato nella struttura o in altri locali in assenza di specifica autorizzazione scritta;</li>
-          <li>sporcare o imbrattare la struttura e/o le sue pertinenze e/o le relative attrezzature e servizi;</li>
-          <li>utilizzare la struttura come sede di associazioni;</li>
-          <li>protrarre oltre le ore 1,00 qualsiasi attività musicale o che comunque possa arrecare disturbo alla quiete pubblica;</li>
-          <li>somministrare bevande alcoliche ai minorenni, così come previsto dalle vigenti disposizioni in materia.</li>
-        </ol>
-      </div>
-
-      ${r.ANNULLATO ? `<p style="color:#991239; font-weight:bold; margin-top:8px;">ATTO ANNULLATO in data ${fmtDateIt(r.DATAANNULLATO)} — Motivo: ${esc(r.MOTIVIANNULLATO)}</p>` : ""}
-
-      <div class="a4-sign-row">
-        <div>${new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</div>
-        <div style="text-align:center;">
-          <strong>Firmato</strong><br/>
-          <strong>${esc(r.FIRMA || "Dott. Guido Poli")}</strong>
+        <div class="a4-sign-row">
+          <div>${new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</div>
+          <div style="text-align:center;">
+            <strong>Firmato</strong><br/>
+            <strong>${esc(r.FIRMA || "Dott. Guido Poli")}</strong>
+          </div>
         </div>
       </div>
     `;
@@ -2054,12 +2053,100 @@
       startNewAuthorizationFromSubject(activeDetailContext.tableName, activeDetailContext.id);
     });
 
+    const attInput = document.getElementById("f_attachments_input");
+    if (attInput) {
+      attInput.addEventListener("change", e => {
+        handleAttachmentsUpload(e.target.files);
+        e.target.value = "";
+      });
+    }
+
     // Modale stampa
     document.getElementById("closePrintModal").addEventListener("click", () => document.getElementById("printModal").classList.add("hidden"));
   }
 
+
+  // --- ALLEGATI PRATICA / AUTORIZZAZIONE ---
+  function renderAttachmentsList(list) {
+    const container = document.getElementById("f_attachments_list");
+    if (!container) return;
+    const arr = Array.isArray(list) ? list : [];
+    if (!arr.length) {
+      container.innerHTML = `<div class="text-xs text-muted">Nessun documento allegato.</div>`;
+      return;
+    }
+    container.innerHTML = arr.map((att, idx) => {
+      const kb = Math.max(1, Math.round((att.size || 0) / 1024));
+      return `
+        <div class="attachment-item">
+          <div class="attachment-meta">
+            <span class="attachment-name">${esc(att.name)}</span>
+            <span class="attachment-size">${kb} KB${att.uploadedAt ? " · caricato il " + fmtDateIt(att.uploadedAt) : ""}</span>
+          </div>
+          <div class="attachment-actions">
+            <button type="button" class="btn btn-sm btn-ghost" onclick="window.SpaziApp.openAttachment(${idx})">Apri / Scarica</button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="window.SpaziApp.removeAttachment(${idx})">✕</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function handleAttachmentsUpload(files) {
+    if (!files || !files.length || !currentEditingRow) return;
+    const maxBytes = 4 * 1024 * 1024; // 4 MB per singolo file
+    const currentList = Array.isArray(currentEditingRow.data._attachments)
+      ? currentEditingRow.data._attachments.slice()
+      : [];
+
+    Array.from(files).forEach(file => {
+      if (file.size > maxBytes) {
+        alert(`Il file "${file.name}" supera il limite di 4 MB.`);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        currentList.push({
+          name: file.name,
+          type: file.type || "application/octet-stream",
+          size: file.size,
+          uploadedAt: new Date().toISOString().slice(0, 10),
+          dataUrl: ev.target.result
+        });
+        currentEditingRow.data._attachments = currentList;
+        renderAttachmentsList(currentList);
+        toast(`Allegato "${file.name}" aggiunto.`);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   // API globale per pulsanti inline nelle tabelle
   window.SpaziApp = {
+    openAttachment: idx => {
+      const list = currentEditingRow && Array.isArray(currentEditingRow.data._attachments) ? currentEditingRow.data._attachments : [];
+      const att = list[idx];
+      if (!att || !att.dataUrl) return;
+      const win = window.open("", "_blank");
+      if (win) {
+        if (att.type === "application/pdf") {
+          win.document.write(`<iframe src="${att.dataUrl}" style="width:100%;height:100vh;border:none;"></iframe>`);
+        } else {
+          win.document.write(`<img src="${att.dataUrl}" style="max-width:100%;height:auto;" />`);
+        }
+      } else {
+        const a = document.createElement("a");
+        a.href = att.dataUrl;
+        a.download = att.name;
+        a.click();
+      }
+    },
+    removeAttachment: idx => {
+      if (!currentEditingRow || !Array.isArray(currentEditingRow.data._attachments)) return;
+      currentEditingRow.data._attachments.splice(idx, 1);
+      renderAttachmentsList(currentEditingRow.data._attachments);
+      toast("Allegato rimosso.");
+    },
     openRegistryDetail: openRegistryDetailModal,
     editPracticeFromDetail: (tbl, id) => {
       document.getElementById("registryDetailModal").classList.add("hidden");

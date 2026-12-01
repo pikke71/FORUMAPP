@@ -772,57 +772,70 @@ html, body {
 }
 .a4-sheet {
   width: 210mm;
-  min-height: 297mm;
   background: #ffffff;
-  padding: 12mm 15mm 14mm 15mm;
   color: #000000;
-  font-size: 10.5pt;
-  line-height: 1.32;
+  font-size: 10pt;
+  line-height: 1.28;
   box-shadow: 0 6px 24px rgba(0,0,0,0.15);
   position: relative;
 }
-.a4-page-block {
-  page-break-inside: avoid;
+.a4-page {
+  width: 210mm;
+  min-height: 292mm;
+  padding: 10mm 14mm 12mm 14mm;
+  box-sizing: border-box;
+  background: #ffffff;
+  position: relative;
+}
+.a4-page-first {
+  page-break-after: always;
+  break-after: page;
+}
+.a4-page-last {
+  page-break-after: auto;
+  break-after: auto;
 }
 .a4-header-img {
   display: block;
-  width: 100%;
+  max-width: 100%;
+  max-height: 24mm;
+  width: auto;
   height: auto;
-  margin-bottom: 8px;
+  margin: 0 auto 6px;
   border-bottom: 1px solid #333;
-  padding-bottom: 5px;
-  page-break-inside: avoid;
+  padding-bottom: 4px;
   break-inside: avoid;
+  page-break-inside: avoid;
 }
 .a4-title {
   text-align: center;
-  font-size: 13.5pt;
+  font-size: 12.5pt;
   font-weight: bold;
   text-transform: uppercase;
-  margin: 6px 0 3px;
+  margin: 4px 0 2px;
 }
 .a4-num-line {
   text-align: center;
-  font-size: 11pt;
+  font-size: 10.5pt;
   font-weight: bold;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 .a4-boxed-section {
-  border: 1.2px solid #1e293b;
-  border-radius: 4px;
-  padding: 5px 10px 6px;
-  margin-bottom: 10px;
+  border: 1px solid #1e293b;
+  border-radius: 3px;
+  padding: 4px 8px 5px;
+  margin-bottom: 7px;
   background: #ffffff;
-  page-break-inside: avoid;
   break-inside: avoid;
+  page-break-inside: avoid;
 }
 .a4-section-title {
-  font-size: 10pt;
+  font-size: 9.5pt;
   font-weight: bold;
   background: #f1f5f9;
-  padding: 3px 8px;
+  padding: 2px 7px;
   border-left: 3px solid #1e293b;
-  margin: 8px 0 6px;
+  margin: 6px 0 5px;
   text-transform: uppercase;
 }
 .a4-boxed-section .a4-section-title {
@@ -831,64 +844,60 @@ html, body {
 .a4-grid {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 2px;
 }
 .a4-grid td {
-  padding: 2.5px 6px;
+  padding: 1.5px 5px;
   vertical-align: top;
-  font-size: 10.2pt;
+  font-size: 9.6pt;
 }
 .a4-lbl {
   font-weight: bold;
-  width: 28%;
+  width: 26%;
   color: #1e293b;
 }
 .a4-cost-table {
   width: 100%;
   border-collapse: collapse;
-  margin: 6px 0;
-  font-size: 10pt;
-  page-break-inside: avoid;
+  margin: 5px 0;
+  font-size: 9.4pt;
   break-inside: avoid;
+  page-break-inside: avoid;
 }
 .a4-cost-table th, .a4-cost-table td {
   border: 1px solid #94a3b8;
-  padding: 4px 8px;
+  padding: 3px 7px;
 }
 .a4-cost-table th { background: #f8fafc; text-align: left; }
-.a4-clauses {
+.a4-notes-line {
   font-size: 9.2pt;
-  line-height: 1.26;
-  margin-top: 6px;
-  text-align: justify;
+  margin: 5px 0 6px;
 }
-.a4-clauses p { margin: 4px 0; }
-.a4-clauses ol { margin: 3px 0 6px 18px; padding: 0; }
-.a4-clauses li { margin-bottom: 2px; }
 .a4-pagopa {
   border: 1px solid #64748b;
-  padding: 7px 10px;
-  font-size: 9.6pt;
-  line-height: 1.3;
-  margin-top: 8px;
+  padding: 6px 9px;
+  font-size: 8.8pt;
+  line-height: 1.24;
+  margin-top: 6px;
   background: #fafafa;
-  page-break-inside: avoid;
   break-inside: avoid;
+  page-break-inside: avoid;
 }
-.a4-page-break {
-  page-break-before: always;
-  break-before: page;
-  height: 0;
-  margin: 0;
-  padding: 0;
+.a4-clauses {
+  font-size: 8.3pt;
+  line-height: 1.18;
+  margin-top: 4px;
+  text-align: justify;
 }
+.a4-clauses p { margin: 3px 0; }
+.a4-clauses ol { margin: 2px 0 5px 16px; padding: 0; }
+.a4-clauses li { margin-bottom: 1.5px; }
 .a4-sign-row {
   display: flex;
   justify-content: space-between;
-  margin-top: 14px;
-  font-size: 10pt;
-  page-break-inside: avoid;
+  margin-top: 10px;
+  font-size: 9.5pt;
   break-inside: avoid;
+  page-break-inside: avoid;
 }
 .a4-watermark-cancelled {
   position: absolute;
@@ -905,13 +914,15 @@ html, body {
 
 @page {
   size: A4 portrait;
-  margin: 0;
+  margin: 8mm;
 }
 
 @media print {
   html, body {
     margin: 0 !important;
     padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
     background: #ffffff !important;
     font-family: Calibri, 'Carlito', 'Segoe UI', sans-serif !important;
   }
@@ -927,11 +938,13 @@ html, body {
   #printModal {
     display: block !important;
     position: static !important;
-    background: none !important;
+    background: #ffffff !important;
     padding: 0 !important;
     margin: 0 !important;
+    overflow: visible !important;
   }
   #printModal .modal-dialog {
+    display: block !important;
     box-shadow: none !important;
     max-height: none !important;
     max-width: none !important;
@@ -940,24 +953,39 @@ html, body {
     overflow: visible !important;
   }
   #printModal .modal-body {
+    display: block !important;
     padding: 0 !important;
     margin: 0 !important;
     overflow: visible !important;
     background: #ffffff !important;
+  }
+  .print-preview-scroll {
+    display: block !important;
+    background: #ffffff !important;
+    overflow: visible !important;
   }
   .a4-sheet, .a4-sheet * {
     font-family: Calibri, 'Carlito', 'Segoe UI', sans-serif !important;
   }
   .a4-sheet {
     box-shadow: none !important;
-    width: 210mm !important;
-    min-height: auto !important;
-    padding: 13mm 15mm 14mm 15mm !important;
-    margin: 0 auto !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
-  .a4-page-break {
-    page-break-before: always !important;
-    break-before: page !important;
+  .a4-page {
+    width: 100% !important;
+    min-height: auto !important;
+    padding: 4mm 6mm !important;
+    box-sizing: border-box !important;
+  }
+  .a4-page-first {
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+  .a4-page-last {
+    page-break-after: auto !important;
+    break-after: auto !important;
   }
 }
 
@@ -969,6 +997,55 @@ html, body {
   .span-2, .span-3, .span-4 { grid-column: span 1; }
 }
 
+
+
+.brand-version {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #ddd6fe;
+  background: rgba(167, 139, 250, 0.22);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.attachments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.attachment-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 12.5px;
+}
+.attachment-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.attachment-name {
+  font-weight: 600;
+  color: var(--ink-900);
+  word-break: break-all;
+}
+.attachment-size {
+  font-size: 11px;
+  color: var(--ink-500);
+}
+.attachment-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
 
 /* ANAGRAFICA POPUP & INTERAZIONI */
 .clickable-row { cursor: pointer; }
