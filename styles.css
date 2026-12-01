@@ -1308,3 +1308,22 @@ html, body {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+
+/* EVIDENZIAZIONE LILLA CAMPO CATEGORIA */
+.field-lilac-highlight {
+  background: var(--lilac-100);
+  border: 1.5px solid var(--lilac-500);
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: 0 2px 8px rgba(124, 93, 250, 0.14);
+}
+.field-lilac-highlight label {
+  color: var(--lilac-700) !important;
+  font-weight: 700 !important;
+}
+.field-lilac-highlight select {
+  border-color: var(--lilac-500) !important;
+  background: #ffffff !important;
+  font-weight: 600;
+}

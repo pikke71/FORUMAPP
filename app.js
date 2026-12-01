@@ -435,7 +435,7 @@
       state.filters.year = e.target.value;
       renderDashboard(container);
     });
-    document.getElementById("dashNewPractice").addEventListener("click", () => openPracticeModal("Prenotazioni", null));
+    bindClick("dashNewPractice", () => openPracticeModal("Prenotazioni", null));
   }
 
 
@@ -558,7 +558,7 @@
       </div>
     `;
 
-    document.getElementById("calPrevMonth").addEventListener("click", () => {
+    bindClick("calPrevMonth", () => {
       let m = state.filters.calMonth - 1;
       let y = state.filters.calYear;
       if (m < 0) { m = 11; y--; }
@@ -566,7 +566,7 @@
       state.filters.calYear = y;
       renderCalendarView(container);
     });
-    document.getElementById("calNextMonth").addEventListener("click", () => {
+    bindClick("calNextMonth", () => {
       let m = state.filters.calMonth + 1;
       let y = state.filters.calYear;
       if (m > 11) { m = 0; y++; }
@@ -574,7 +574,7 @@
       state.filters.calYear = y;
       renderCalendarView(container);
     });
-    document.getElementById("calTodayBtn").addEventListener("click", () => {
+    bindClick("calTodayBtn", () => {
       const now = new Date();
       state.filters.calYear = now.getFullYear();
       state.filters.calMonth = now.getMonth();
@@ -947,7 +947,7 @@
       state.filters.status = e.target.value;
       renderFacilityView(container, tableName);
     });
-    document.getElementById("btnNewInFacility").addEventListener("click", () => openPracticeModal(tableName, null));
+    bindClick("btnNewInFacility", () => openPracticeModal(tableName, null));
   }
 
   // --- VISTA 3: ANAGRAFICHE (RICERCA PER NOME + POPUP DETTAGLIO + FORM DEDICATO) ---
@@ -1028,7 +1028,7 @@
       state.filters.search = e.target.value;
       renderRegistryView(container, tableName);
     });
-    document.getElementById("btnAddReg").addEventListener("click", () => openRegistryFormModal(tableName, null));
+    bindClick("btnAddReg", () => openRegistryFormModal(tableName, null));
   }
 
   function openRegistryFormModal(tableName, existingId) {
@@ -1489,7 +1489,7 @@
         </div>
       </div>
     `;
-    document.getElementById("btnNewTariffPlan").addEventListener("click", () => openTariffModal(null));
+    bindClick("btnNewTariffPlan", () => openTariffModal(null));
   }
 
   // --- VISTA 5: IMPOSTAZIONI CARTELLA & FILE CONDIVISO ---
@@ -1555,8 +1555,8 @@
       </div>
     `;
 
-    document.getElementById("btnChooseDefaultFolder").addEventListener("click", selectDefaultArchiveFolder);
-    document.getElementById("btnSaveSettingsName").addEventListener("click", () => {
+    bindClick("btnChooseDefaultFolder", selectDefaultArchiveFolder);
+    bindClick("btnSaveSettingsName", () => {
       const val = document.getElementById("set_archive_filename").value.trim() || "archivio-spazi.json";
       const cur = getArchiveSettings();
       cur.fileName = val.endsWith(".json") ? val : `${val}.json`;
@@ -1565,10 +1565,10 @@
       renderSettingsView(container);
       toast(`Nome file impostato su "${cur.fileName}".`);
     });
-    document.getElementById("settingsOpenNowBtn").addEventListener("click", openSharedArchiveFlow);
-    document.getElementById("settingsSaveNowBtn").addEventListener("click", saveAndCloseSharedArchive);
-    document.getElementById("settingsExportCsvBtn").addEventListener("click", exportCsvReport);
-    document.getElementById("settingsBackupCopyBtn").addEventListener("click", exportFullJson);
+    bindClick("settingsOpenNowBtn", openSharedArchiveFlow);
+    bindClick("settingsSaveNowBtn", saveAndCloseSharedArchive);
+    bindClick("settingsExportCsvBtn", exportCsvReport);
+    bindClick("settingsBackupCopyBtn", exportFullJson);
   }
 
   // --- MODALE PRATICA / AUTORIZZAZIONE ---
@@ -2752,10 +2752,15 @@
 
   // --- EVENT LISTENERS GLOBALI ---
   function bindEvents() {
+    const bindClick = (id, fn) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("click", fn);
+    };
+
     document.querySelectorAll(".nav-item").forEach(btn => {
       btn.addEventListener("click", () => setView(btn.dataset.view));
     });
-    document.getElementById("mobileMenuBtn").addEventListener("click", () => {
+    bindClick("mobileMenuBtn", () => {
       document.getElementById("sidebar").classList.toggle("open");
     });
 
@@ -2763,7 +2768,7 @@
     opInput.value = localStorage.getItem(OPERATOR_KEY) || "";
     opInput.addEventListener("change", () => localStorage.setItem(OPERATOR_KEY, opInput.value.trim()));
 
-    document.getElementById("btnNewMain").addEventListener("click", () => {
+    bindClick("btnNewMain", () => {
       const mapViewToTable = { forum: "Prenotazioni", casa: "Prenotazioni_CASA", sala: "Prenotazioni_SALA" };
       openPracticeModal(mapViewToTable[state.currentView] || "Prenotazioni", null);
     });
@@ -2828,7 +2833,7 @@
     });
 
     // Salvataggio rapido in anagrafica dal form
-    document.getElementById("btnSavePersonToRegistry").addEventListener("click", () => {
+    bindClick("btnSavePersonToRegistry", () => {
       const name = document.getElementById("f_RICHIEDENTE").value.trim();
       if (!name) return alert("Inserisci prima Cognome e Nome.");
       state.db.Anagrafica.push({
@@ -2844,7 +2849,7 @@
       toast("Persona aggiunta in Anagrafica.");
     });
 
-    document.getElementById("btnSaveAssocToRegistry").addEventListener("click", () => {
+    bindClick("btnSaveAssocToRegistry", () => {
       const denom = document.getElementById("f_ASSOCIAZIONE").value.trim();
       if (!denom) return alert("Inserisci prima la denominazione dell'associazione.");
       state.db.Associazioni.push({
@@ -2877,29 +2882,26 @@
     document.getElementById("f_AL").addEventListener("change", recalcDays);
 
     // Ricalcolo importi live
-    document.getElementById("btnRecalcTariff").addEventListener("click", calculateTariffIntoForm);
+    bindClick("btnRecalcTariff", calculateTariffIntoForm);
     ["f_COSTOSALA", "f_COSTOPULIZIA", "f_COSTOCUCINA", "f_COSTOPULIZIACUCINA", "f_COSTOAUDIO", "f_COSTOCAUZIONE", "f_GRATUITO", "f_RETTIFICAGIUNTA", "f_IMPORTODELIBERATO", "f_ANNULLATO"]
       .forEach(id => document.getElementById(id).addEventListener("input", refreshTotalsDisplay));
 
-    document.getElementById("closePracticeModal").addEventListener("click", () => document.getElementById("practiceModal").classList.add("hidden"));
-    document.getElementById("btnCancelPractice").addEventListener("click", () => document.getElementById("practiceModal").classList.add("hidden"));
-    document.getElementById("btnSaveDraft").addEventListener("click", () => savePractice(false));
-    document.getElementById("btnSaveAndIssue").addEventListener("click", () => savePractice(true));
+    bindClick("closePracticeModal", () => document.getElementById("practiceModal").classList.add("hidden"));
+    bindClick("btnCancelPractice", () => document.getElementById("practiceModal").classList.add("hidden"));
+    bindClick("btnSaveDraft", () => savePractice(false));
+    bindClick("btnSaveAndIssue", () => savePractice(true));
 
-    document.getElementById("btnPrintAuthFromModal").addEventListener("click", () => {
+    bindClick("btnPrintAuthFromModal", () => {
       const { tableName, row } = readPracticeForm();
       if (row.ID) printAuthorization(tableName, row.ID);
     });
-    document.getElementById("btnPrintReceiptFromModal").addEventListener("click", () => {
-      const { tableName, row } = readPracticeForm();
-      if (row.ID) printReceipt(tableName, row.ID);
-    });
+
 
     // Modale tariffari
-    document.getElementById("closeTariffModal").addEventListener("click", () => document.getElementById("tariffModal").classList.add("hidden"));
-    document.getElementById("btnCancelTariff").addEventListener("click", () => document.getElementById("tariffModal").classList.add("hidden"));
-    document.getElementById("btnSaveTariff").addEventListener("click", saveTariffPlan);
-    document.getElementById("btnAddTariffRow").addEventListener("click", () => {
+    bindClick("closeTariffModal", () => document.getElementById("tariffModal").classList.add("hidden"));
+    bindClick("btnCancelTariff", () => document.getElementById("tariffModal").classList.add("hidden"));
+    bindClick("btnSaveTariff", saveTariffPlan);
+    bindClick("btnAddTariffRow", () => {
       editingTariffLines.push({
         Codice: "VOCE_" + (editingTariffLines.length + 1),
         Descrizione: "Nuova voce tariffaria",
@@ -2912,18 +2914,18 @@
 
 
     // Modale Anagrafica Form & Dettaglio
-    document.getElementById("closeRegistryFormModal").addEventListener("click", () => document.getElementById("registryFormModal").classList.add("hidden"));
-    document.getElementById("btnCancelRegistryForm").addEventListener("click", () => document.getElementById("registryFormModal").classList.add("hidden"));
-    document.getElementById("btnSaveRegistryForm").addEventListener("click", saveRegistryFormModal);
+    bindClick("closeRegistryFormModal", () => document.getElementById("registryFormModal").classList.add("hidden"));
+    bindClick("btnCancelRegistryForm", () => document.getElementById("registryFormModal").classList.add("hidden"));
+    bindClick("btnSaveRegistryForm", saveRegistryFormModal);
 
-    document.getElementById("closeRegistryDetailModal").addEventListener("click", () => document.getElementById("registryDetailModal").classList.add("hidden"));
-    document.getElementById("btnCloseRegDetailFooter").addEventListener("click", () => document.getElementById("registryDetailModal").classList.add("hidden"));
-    document.getElementById("btnEditRegistryFromDetail").addEventListener("click", () => {
+    bindClick("closeRegistryDetailModal", () => document.getElementById("registryDetailModal").classList.add("hidden"));
+    bindClick("btnCloseRegDetailFooter", () => document.getElementById("registryDetailModal").classList.add("hidden"));
+    bindClick("btnEditRegistryFromDetail", () => {
       if (!activeDetailContext.tableName || activeDetailContext.id == null) return;
       document.getElementById("registryDetailModal").classList.add("hidden");
       openRegistryFormModal(activeDetailContext.tableName, activeDetailContext.id);
     });
-    document.getElementById("btnNewAuthFromDetail").addEventListener("click", () => {
+    bindClick("btnNewAuthFromDetail", () => {
       if (!activeDetailContext.tableName || activeDetailContext.id == null) return;
       startNewAuthorizationFromSubject(activeDetailContext.tableName, activeDetailContext.id);
     });
@@ -2960,7 +2962,7 @@
     }
 
 
-    document.getElementById("viewContainer").addEventListener("click", ev => {
+    bindClick("viewContainer", ev => {
       const calBtn = ev.target.closest("button[data-cal-table]");
       if (calBtn) {
         openCalendarBookingDetail(calBtn.dataset.calTable, Number(calBtn.dataset.calId));
@@ -3015,7 +3017,22 @@
     if (btnSavePay) btnSavePay.addEventListener("click", savePaymentAndRemindersModal);
 
     // Modale stampa
-    document.getElementById("closePrintModal").addEventListener("click", () => document.getElementById("printModal").classList.add("hidden"));
+    bindClick("closePrintModal", () => document.getElementById("printModal").classList.add("hidden"));
+
+    document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+      backdrop.addEventListener("click", ev => {
+        if (ev.target === backdrop) {
+          backdrop.classList.add("hidden");
+        }
+      });
+    });
+
+    document.addEventListener("keydown", ev => {
+      if (ev.key === "Escape") {
+        document.querySelectorAll(".modal-backdrop:not(.hidden)").forEach(m => m.classList.add("hidden"));
+      }
+    });
+
   }
 
 
