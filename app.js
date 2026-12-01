@@ -92,6 +92,16 @@
   function fmtEur(v) {
     return eurFmt.format(Number(v) || 0);
   }
+  function toIsoDateInput(val) {
+    if (!val) return "";
+    const s = String(val).trim();
+    const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (isoMatch) return isoMatch[1];
+    const itMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (itMatch) return `${itMatch[3]}-${itMatch[2].padStart(2, "0")}-${itMatch[1].padStart(2, "0")}`;
+    return "";
+  }
+
   function fmtDateIt(iso) {
     if (!iso) return "—";
     const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -140,11 +150,13 @@
     });
 
     if (matching.length === 0) {
-      // Fallback sul tariffario più recente della struttura se l'anno non è ancora stato caricato
+      // Fallback sul tariffario più recente della struttura o sul seed 2026
       if (plans.length > 0) {
         return plans.slice().sort((a, b) => Number(b.Anno) - Number(a.Anno))[0];
       }
-      throw new Error(`Nessun tariffario trovato per ${facilityName}.`);
+      const seedPlans = (window.SPAZI_SEED && window.SPAZI_SEED.tariffari || []).filter(p => p.Struttura === facilityName);
+      if (seedPlans.length > 0) return seedPlans[0];
+      return { Struttura: facilityName, Anno: new Date().getFullYear(), Delibera: "", Note: "", Righe: [] };
     }
     matching.sort((a, b) => new Date(b.ValidaDal) - new Date(a.ValidaDal));
     return matching[0];
@@ -388,8 +400,11 @@
                     <td class="mono">${r.GRATUITO ? "Gratuito" : fmtEur(r.DAPAGARE)}</td>
                     <td>${statusBadge}</td>
                     <td>
-                      <button class="btn btn-sm btn-ghost" onclick="window.SpaziApp.editPractice('${r._table}', ${r.ID})">Apri</button>
-                      ${Number(r.NUMAUTORIZZAZIONE) > 0 ? `<button class="btn btn-sm btn-secondary" onclick="window.SpaziApp.printAuthorization('${r._table}', ${r.ID})">Stampa</button>` : ""}
+                      <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm btn-ghost" onclick="window.SpaziApp.editPractice('${r._table}', ${r.ID})">Modifica</button>
+                        ${Number(r.NUMAUTORIZZAZIONE) > 0 ? `<button type="button" class="btn btn-sm btn-secondary" onclick="window.SpaziApp.printAuthorization('${r._table}', ${r.ID})">Stampa</button>` : ""}
+                        <button type="button" class="btn btn-sm btn-danger" onclick="window.SpaziApp.deletePractice('${r._table}', ${r.ID})">Elimina</button>
+                      </div>
                     </td>
                   </tr>
                 `;
@@ -494,9 +509,10 @@
                     <td>${stBadge}</td>
                     <td>
                       <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                        <button class="btn btn-sm btn-ghost" onclick="window.SpaziApp.editPractice('${tableName}', ${r.ID})">Modifica</button>
-                        ${Number(r.NUMAUTORIZZAZIONE) > 0 ? `<button class="btn btn-sm btn-secondary" onclick="window.SpaziApp.printAuthorization('${tableName}', ${r.ID})">Autorizz.</button>` : ""}
-                        ${Number(r.NUMAUTORIZZAZIONE) > 0 ? `<button class="btn btn-sm btn-ghost" onclick="window.SpaziApp.printReceipt('${tableName}', ${r.ID})">Ricevuta</button>` : ""}
+                        <button type="button" class="btn btn-sm btn-ghost" onclick="window.SpaziApp.editPractice('${tableName}', ${r.ID})">Modifica</button>
+                        ${Number(r.NUMAUTORIZZAZIONE) > 0 ? `<button type="button" class="btn btn-sm btn-secondary" onclick="window.SpaziApp.printAuthorization('${tableName}', ${r.ID})">Autorizz.</button>` : ""}
+                        ${Number(r.NUMAUTORIZZAZIONE) > 0 ? `<button type="button" class="btn btn-sm btn-ghost" onclick="window.SpaziApp.printReceipt('${tableName}', ${r.ID})">Ricevuta</button>` : ""}
+                        <button type="button" class="btn btn-sm btn-danger" onclick="window.SpaziApp.deletePractice('${tableName}', ${r.ID})">Elimina</button>
                       </div>
                     </td>
                   </tr>
@@ -841,9 +857,10 @@
                 <td class="mono">${a.GRATUITO ? "Gratuito" : fmtEur(a.DAPAGARE)}</td>
                 <td>${st}</td>
                 <td>
-                  <div style="display:flex; gap:4px;">
-                    <button type="button" class="btn btn-sm btn-ghost" onclick="window.SpaziApp.editPracticeFromDetail('${a._table}', ${a.ID})">Apri</button>
+                  <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-ghost" onclick="window.SpaziApp.editPracticeFromDetail('${a._table}', ${a.ID})">Modifica</button>
                     <button type="button" class="btn btn-sm btn-secondary" onclick="window.SpaziApp.printAuthorization('${a._table}', ${a.ID})">Stampa</button>
+                    <button type="button" class="btn btn-sm btn-danger" onclick="window.SpaziApp.deletePracticeFromDetail('${a._table}', ${a.ID})">Elimina</button>
                   </div>
                 </td>
               </tr>
@@ -1237,9 +1254,15 @@
       "DATAPAGATO", "IMPORTOPAGATO", "MOTIVOGRATIS", "IMPORTODELIBERATO", "DELIBERARETTIFICA", "MOTIVORETTIFICA",
       "NUMAUTORIZZAZIONE", "ANNOAUTORIZZAZIONE", "DATAAUTORIZZAZIONE", "FIRMA", "DATAANNULLATO", "MOTIVIANNULLATO"
     ];
+    const dateInputKeys = new Set(["DATADOMANDA", "DAL", "AL", "DATAPAGATO", "DATAAUTORIZZAZIONE", "DATAANNULLATO"]);
     textFields.forEach(k => {
       const el = document.getElementById("f_" + k);
-      if (el) el.value = r[k] ?? "";
+      if (!el) return;
+      if (dateInputKeys.has(k)) {
+        el.value = toIsoDateInput(r[k]);
+      } else {
+        el.value = r[k] ?? "";
+      }
     });
 
     const boolFields = [
@@ -1413,6 +1436,33 @@
     } catch (err) {
       alert(err.message);
     }
+  }
+
+
+  function deletePractice(tableName, rowId, refreshDetailModal = false) {
+    const fac = FACILITIES[tableName];
+    const list = state.db[tableName] || [];
+    const idx = list.findIndex(x => Number(x.ID) === Number(rowId));
+    if (idx < 0) return toast("Autorizzazione / pratica non trovata.");
+
+    const target = list[idx];
+    const numAct = Number(target.NUMAUTORIZZAZIONE) > 0
+      ? `n. ${target.NUMAUTORIZZAZIONE}${fac.codeSuffix} / ${target.ANNOAUTORIZZAZIONE}`
+      : `bozza #${target.ID}`;
+    const who = target.ASSOCIAZIONE || target.RICHIEDENTE || "richiedente non indicato";
+
+    if (!confirm(`Vuoi eliminare definitivamente l'autorizzazione ${numAct} (${fac.shortName}) intestata a ${who}?\n\nLe statistiche verranno ricalcolate e il numero sarà nuovamente disponibile.`)) {
+      return;
+    }
+
+    list.splice(idx, 1);
+    saveDatabase("Autorizzazione eliminata");
+
+    if (refreshDetailModal && activeDetailContext.tableName && activeDetailContext.id != null) {
+      openRegistryDetailModal(activeDetailContext.tableName, activeDetailContext.id, true);
+    }
+    renderCurrentView();
+    toast(`Autorizzazione ${numAct} eliminata. Statistiche e numerazione aggiornate.`);
   }
 
   function savePractice(issueAuthorization) {
@@ -2318,10 +2368,13 @@
       toast("Allegato rimosso.");
     },
     openRegistryDetail: openRegistryDetailModal,
+    editPractice: openPracticeModal,
+    deletePractice: (tbl, id) => deletePractice(tbl, id, false),
     editPracticeFromDetail: (tbl, id) => {
       document.getElementById("registryDetailModal").classList.add("hidden");
       openPracticeModal(tbl, id);
     },
+    deletePracticeFromDetail: (tbl, id) => deletePractice(tbl, id, true),
     printAuthorization,
     printReceipt,
     editTariff: openTariffModal,
