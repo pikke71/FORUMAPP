@@ -1507,6 +1507,10 @@
       ? `<p><strong>Rettifica importo deliberata dalla Giunta Comunale:</strong> ${esc(r.DELIBERARETTIFICA)} — ${esc(r.MOTIVORETTIFICA)} (Importo deliberato: ${fmtEur(r.IMPORTODELIBERATO)}).</p>`
       : "";
 
+    const noteText = r.NOTE && String(r.NOTE).trim()
+      ? esc(r.NOTE)
+      : "Si prega di osservare l'orario autorizzato e di provvedere a propria cura a differenziare e smaltire dopo l'evento i rifiuti prodotti";
+
     const html = `
       ${r.ANNULLATO ? `<div class="a4-watermark-cancelled">ANNULLATA</div>` : ""}
       <img src="${window.SPAZI_SEED.headerImage}" alt="Comune di San Martino di Venezze" class="a4-header-img" />
@@ -1557,23 +1561,24 @@
         </tbody>
       </table>
       ${giuntaNote}
-      ${r.NOTE ? `<p><strong>Note particolari:</strong> ${esc(r.NOTE)}</p>` : ""}
+      <p><strong>NOTE PARTICOLARI:</strong> ${noteText}</p>
 
       <div class="a4-pagopa">
-        <strong>Modalità di versamento:</strong> il soggetto utilizzatore si impegna a versare tempestivamente la somma complessiva comprensiva di IVA, per l'utilizzo dell'impianto nel periodo richiesto, scegliendo una delle seguenti modalità:
-        <ul style="margin:6px 0 0 18px; padding:0;">
-          <li>utilizzando il sistema <strong>PAGO PA</strong> disponibile sul sito internet <em>www.venezze.it</em> (sezione PAGOPA SAN MARTINO DI VENEZZE Pagamenti spontanei Anonimi), selezionare Pagamento Spontaneo – DIRITTI VARI con la causale: <em>“${fac.causalePagoPA}”</em>;</li>
-          <li>presso lo sportello comunale – Ufficio Segreteria – Servizi Demografici (solo con POS);</li>
-          <li>dall'<strong>APP MUNICIPIUM</strong> – Servizi Online – Pagamenti Digitali – pagamento spontaneo – Diritti vari;</li>
-          <li>oppure con l'avviso di pagamento allegato presso gli <strong>Esercizi Commerciali</strong> autorizzati all'incasso PAGOPA (SISAL, Lottomatica, Banca), le <strong>Agenzie del proprio Istituto Bancario</strong> o gli <strong>Uffici Postali</strong>.</li>
-        </ul>
+        <p style="margin:0 0 6px;">Il soggetto utilizzatore si impegna a versare tempestivamente la somma complessiva comprensiva di IVA, per l'utilizzo dell'impianto nel periodo richiesto, scegliendo una delle seguenti modalità:</p>
+        <p style="margin:0 0 6px;">utilizzando il sistema <strong>PAGO PA</strong> disponibile sul sito internet <strong>www.venezze.it</strong> sezione <strong>PAGOPA SAN MARTINO DI VENEZZE</strong> Pagamenti spontanei Anonimi), selezionare Pagamento Spontaneo - DIRITTI VARI con la causale: <strong>“${fac.causalePagoPA}”</strong></p>
+        <p style="margin:0 0 4px;"><strong>presso lo sportello comunale - Ufficio Segreteria - Servizi Demografici (solo con POS)</strong></p>
+        <p style="margin:0 0 6px;"><strong><u>dall'APP MUNICIPIUM</u></strong> - Servizi Online - Pagamenti Digitali - pagamento spontaneo - Diritti vari.</p>
+        <p style="margin:0;">Oppure con l'avviso di pagamento allegato:<br/>
+        presso gli <strong>Esercizi Commerciali</strong> autorizzati all'incasso PAGOPA (SISAL, Lottomatica, Banca);<br/>
+        presso le <strong>Agenzie del suo Istituto Bancario</strong><br/>
+        presso gli <strong>Uffici Postali</strong>.</p>
       </div>
 
       <div class="a4-page-break"></div>
 
       <img src="${window.SPAZI_SEED.headerImage}" alt="Comune di San Martino di Venezze" class="a4-header-img" />
       <div class="a4-clauses">
-        <strong>Prescrizioni ai sensi dell'art. 8 del vigente Regolamento Comunale per l'utilizzo della struttura, è fatto obbligo a ciascun soggetto utilizzatore:</strong>
+        <p><strong>Ai sensi dell'art. 8 del vigente Regolamento Comunale per l'utilizzo della struttura, è fatto obbligo a ciascun soggetto utilizzatore:</strong></p>
         <ol type="a">
           <li>di individuare un responsabile/referente per l'utilizzo della struttura; in mancanza di tale indicazione, si farà riferimento legale al rappresentante dell'associazione o del soggetto autorizzato all'utilizzo della struttura;</li>
           <li>di garantire la presenza del concessionario o suo delegato responsabile durante il periodo d'uso al fine di garantire l'osservanza del presente Regolamento;</li>
@@ -1590,11 +1595,15 @@
 
         <p>Nel caso in cui il soggetto utilizzi, per la somministrazione di alimenti e bevande, le attrezzature in dotazione alla struttura, è obbligato all'osservanza delle norme vigenti in materia sanitaria, ivi compresa l'attivazione dei necessari procedimenti tramite il portale SUAP.</p>
 
-        <p>La presente autorizzazione non permette al titolare altre attività per le quali sono prescritte apposite autorizzazioni ed è accordata: a) senza pregiudizio dei diritti di terzi; b) con l'obbligo di riparare tutti gli eventuali danni derivanti dall'occupazione e di riconsegnare lo spazio assegnato nello stesso stato in cui si trovava al momento della consegna.</p>
+        <p>La presente autorizzazione non permette al titolare altre attività per le quali sono prescritte apposite autorizzazioni ed è accordata:<br/>
+        a) senza pregiudizio dei diritti di terzi;<br/>
+        b) con l'obbligo di riparare tutti gli eventuali danni derivanti dall'occupazione e di riconsegnare lo spazio assegnato nello stesso stato in cui si trovava al momento della consegna.</p>
 
-        <p>L'Amministrazione Comunale declina ogni responsabilità per danni a cose e persone che si dovessero verificare durante l'effettuazione dell'iniziativa di intrattenimento in questione, responsabilità che si intende a carico del richiedente, come da assunzione di responsabilità pervenuta unitamente alla richiesta di utilizzo dell'impianto. La presente autorizzazione è comunque subordinata all'osservanza di tutte le disposizioni in materia di pubblici spettacoli, di igiene e di sicurezza e prevenzione incendi.</p>
+        <p>L'Amministrazione Comunale declina ogni responsabilità per danni a cose e persone che si dovessero verificare durante l'effettuazione dell'iniziativa di intrattenimento in questione, responsabilità che si intende a carico del richiedente, come da assunzione di responsabilità pervenuta unitamente alla richiesta di utilizzo dell'impianto.</p>
 
-        <p style="margin-top:10px;"><strong>Al fine di assicurare un corretto e ordinato uso della struttura, a norma dell'art. 7 del vigente Regolamento Comunale per l'utilizzo della struttura (Norme di comportamento generale), è tassativamente vietato:</strong></p>
+        <p>La presente autorizzazione è comunque subordinata all'osservanza di tutte le disposizioni in materia di pubblici spettacoli, di igiene e di sicurezza e prevenzione incendi.</p>
+
+        <p style="margin-top:12px;"><strong>Al fine di assicurare un corretto e ordinato uso del Centro Polivalente, a norma dell'art. 7 del vigente Regolamento Comunale per l'utilizzo della struttura (Norme di comportamento generale), è tassativamente vietato:</strong></p>
         <ol type="a">
           <li>svolgere attività diverse da quelle consentite e/o autorizzate;</li>
           <li>utilizzare la struttura al di fuori degli orari consentiti e/o autorizzati;</li>
@@ -1614,15 +1623,15 @@
       ${r.ANNULLATO ? `<p style="color:#991239; font-weight:bold; margin-top:8px;">ATTO ANNULLATO in data ${fmtDateIt(r.DATAANNULLATO)} — Motivo: ${esc(r.MOTIVIANNULLATO)}</p>` : ""}
 
       <div class="a4-sign-row">
-        <div>San Martino di Venezze, lì ${fmtDateIt(r.DATAAUTORIZZAZIONE)}</div>
+        <div>${new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</div>
         <div style="text-align:center;">
           <strong>Firmato</strong><br/>
-          <strong>${esc(r.FIRMA || "Responsabile del Servizio - Dott. Guido Poli")}</strong>
+          <strong>${esc(r.FIRMA || "Dott. Guido Poli")}</strong>
         </div>
       </div>
     `;
 
-    document.getElementById("printModalTitle").textContent = `SPAZI COMUNE - SMV · Autorizzazione n. ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix}/${r.ANNOAUTORIZZAZIONE}`;
+    document.getElementById("printModalTitle").textContent = "SPAZI COMUNE - SMV";
     document.getElementById("printSheetContent").innerHTML = html;
     document.getElementById("printModal").classList.remove("hidden");
   }
@@ -1651,10 +1660,10 @@
       </table>
       <div class="a4-sign-row" style="margin-top:45px;">
         <div>Data stampa: ${new Date().toLocaleDateString("it-IT")}</div>
-        <div style="text-align:center;"><strong>Firmato</strong><br/><strong>${esc(r.FIRMA || "Responsabile del Servizio - Dott. Guido Poli")}</strong></div>
+        <div style="text-align:center;"><strong>Firmato</strong><br/><strong>${esc(r.FIRMA || "Dott. Guido Poli")}</strong></div>
       </div>
     `;
-    document.getElementById("printModalTitle").textContent = `SPAZI COMUNE - SMV · Ricevuta n. ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix}/${r.ANNOAUTORIZZAZIONE}`;
+    document.getElementById("printModalTitle").textContent = "SPAZI COMUNE - SMV";
     document.getElementById("printSheetContent").innerHTML = html;
     document.getElementById("printModal").classList.remove("hidden");
   }

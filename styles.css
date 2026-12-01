@@ -766,13 +766,16 @@ html, body {
   display: flex;
   justify-content: center;
 }
+.a4-sheet,
+.a4-sheet * {
+  font-family: Calibri, 'Carlito', 'Segoe UI', sans-serif !important;
+}
 .a4-sheet {
   width: 210mm;
   min-height: 297mm;
   background: #ffffff;
-  padding: 16mm 16mm 18mm 16mm;
+  padding: 18mm 16mm 20mm 16mm;
   color: #000000;
-  font-family: 'Calibri', 'Carlito', 'Segoe UI', Arial, sans-serif;
   font-size: 11pt;
   line-height: 1.35;
   box-shadow: 0 6px 24px rgba(0,0,0,0.15);
@@ -806,7 +809,6 @@ html, body {
   background: #ffffff;
 }
 .a4-section-title {
-  font-family: 'Calibri', 'Carlito', 'Segoe UI', Arial, sans-serif;
   font-size: 10.5pt;
   font-weight: bold;
   background: #f1f5f9;
@@ -887,10 +889,13 @@ html, body {
 
 @page {
   size: A4 portrait;
-  margin: 14mm 14mm 16mm 14mm;
+  margin: 16mm 14mm 18mm 14mm;
 }
 
 @media print {
+  html, body {
+    font-family: Calibri, 'Carlito', 'Segoe UI', sans-serif !important;
+  }
   body * { visibility: hidden; }
   #printModal, #printModal * { visibility: visible; }
   .no-print { display: none !important; }
@@ -898,6 +903,9 @@ html, body {
   .modal-dialog { box-shadow: none; max-height: none; }
   .modal-body { padding: 0; overflow: visible; }
   .print-preview-scroll { background: #fff; }
+  .a4-sheet, .a4-sheet * {
+    font-family: Calibri, 'Carlito', 'Segoe UI', sans-serif !important;
+  }
   .a4-sheet { box-shadow: none; width: 100%; min-height: auto; padding: 0; }
   .a4-page-break { page-break-before: always; break-before: page; }
 }
