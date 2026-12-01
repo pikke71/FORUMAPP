@@ -511,7 +511,7 @@
                       <div style="display:flex; gap:5px; flex-wrap:wrap;">
                         <button type="button" class="btn btn-sm btn-ghost" onclick="window.SpaziApp.editPractice('${tableName}', ${r.ID})">Modifica</button>
                         ${Number(r.NUMAUTORIZZAZIONE) > 0 ? `<button type="button" class="btn btn-sm btn-secondary" onclick="window.SpaziApp.printAuthorization('${tableName}', ${r.ID})">Autorizz.</button>` : ""}
-                        ${Number(r.NUMAUTORIZZAZIONE) > 0 ? `<button type="button" class="btn btn-sm btn-ghost" onclick="window.SpaziApp.printReceipt('${tableName}', ${r.ID})">Ricevuta</button>` : ""}
+                        
                         <button type="button" class="btn btn-sm btn-danger" onclick="window.SpaziApp.deletePractice('${tableName}', ${r.ID})">Elimina</button>
                       </div>
                     </td>
@@ -1540,32 +1540,33 @@
     const isAssoc = !r.PRIVATO && Boolean(r.ASSOCIAZIONE);
     const titleStructure =
       tableName === "Prenotazioni"
-        ? "Autorizzazione utilizzo struttura comunale “FORUM SAN MARTINO”"
+        ? "Autorizzazione utilizzo struttura comunale “FORUM SAN MARTINO”."
         : tableName === "Prenotazioni_CASA"
-          ? "Autorizzazione utilizzo struttura comunale “C.A.S.A.” Fraz. Beverare"
-          : "Autorizzazione utilizzo struttura comunale “SALA CIVICA CAPOLUOGO”";
+          ? "Autorizzazione utilizzo struttura comunale “C.A.S.A.” Fraz. Beverare."
+          : "Autorizzazione utilizzo struttura comunale “SALA CIVICA CAPOLUOGO”.";
 
-    const holderBlock = isAssoc
+    const holderRows = isAssoc
       ? `
-        <tr><td class="a4-lbl">ASSOCIAZIONE / ENTE</td><td><strong>${esc(r.ASSOCIAZIONE)}</strong></td></tr>
-        <tr><td class="a4-lbl">CON SEDE IN</td><td>${esc(r.INDIRIZZOASSOCIAZIONE || "")} — ${esc(r.SEDE || "")}</td></tr>
-        <tr><td class="a4-lbl">C. FISCALE / P. IVA</td><td>${esc(r.CF || "")} ${r.PIVA ? " / P.IVA " + esc(r.PIVA) : ""}</td></tr>
-        <tr><td class="a4-lbl">RAPPRESENTATA DA</td><td>${esc(r.RICHIEDENTE || "")} ${r.QUALITA ? "(" + esc(r.QUALITA) + ")" : ""} — C.F. ${esc(r.CFRICHIEDENTE || "")}</td></tr>
+        <tr><td class="a4-lbl">ASSOCIAZIONE - ENTE</td><td><strong>${esc(r.ASSOCIAZIONE)}</strong></td></tr>
+        <tr><td class="a4-lbl">CON SEDE IN</td><td>${esc(r.INDIRIZZOASSOCIAZIONE || "")} ${r.SEDE ? "— " + esc(r.SEDE) : ""}</td></tr>
+        <tr><td class="a4-lbl">C. FISCALE - P. IVA</td><td>${esc(r.CF || "")} ${r.PIVA ? " / P.IVA " + esc(r.PIVA) : ""}</td></tr>
+        <tr><td class="a4-lbl">RAPPRESENTATA DA</td><td>${esc(r.RICHIEDENTE || "")} ${r.QUALITA ? "IN QUALITA' DI " + esc(r.QUALITA) : ""} ${r.CFRICHIEDENTE ? "— C. FISCALE " + esc(r.CFRICHIEDENTE) : ""}</td></tr>
+        <tr><td class="a4-lbl">MAIL / TELEFONO</td><td>${esc(r.MAIL_ASSOC || r.MAILPRIVATO || "—")} ${r.TELEFONO_ASSOC || r.CELLULARE ? "· " + esc(r.TELEFONO_ASSOC || r.CELLULARE) : ""}</td></tr>
       `
       : `
         <tr><td class="a4-lbl">COGNOME E NOME</td><td><strong>${esc(r.RICHIEDENTE)}</strong></td></tr>
-        <tr><td class="a4-lbl">RESIDENTE IN</td><td>${esc(r.INDIRIZZOPERSONA || "")} — ${esc(r.RESIDENZA || "")}</td></tr>
-        <tr><td class="a4-lbl">CODICE FISCALE</td><td>${esc(r.CFRICHIEDENTE || "")}</td></tr>
-        <tr><td class="a4-lbl">RECAPITI</td><td>${esc(r.CELLULARE || "")} ${r.MAILPRIVATO ? " · " + esc(r.MAILPRIVATO) : ""}</td></tr>
+        <tr><td class="a4-lbl">RESIDENTE IN</td><td>${esc(r.INDIRIZZOPERSONA || "")} ${r.RESIDENZA ? "— " + esc(r.RESIDENZA) : ""}</td></tr>
+        <tr><td class="a4-lbl">CODICE FISCALE</td><td>${esc(r.CFRICHIEDENTE || "—")}</td></tr>
+        <tr><td class="a4-lbl">MAIL / TELEFONO</td><td>${esc(r.MAILPRIVATO || "—")} ${r.CELLULARE ? "· " + esc(r.CELLULARE) : ""}</td></tr>
       `;
-
-    const giuntaNote = r.RETTIFICAGIUNTA
-      ? `<p><strong>Rettifica importo deliberata dalla Giunta Comunale:</strong> ${esc(r.DELIBERARETTIFICA)} — ${esc(r.MOTIVORETTIFICA)} (Importo deliberato: ${fmtEur(r.IMPORTODELIBERATO)}).</p>`
-      : "";
 
     const noteText = r.NOTE && String(r.NOTE).trim()
       ? esc(r.NOTE)
       : "Si prega di osservare l'orario autorizzato e di provvedere a propria cura a differenziare e smaltire dopo l'evento i rifiuti prodotti";
+
+    const giuntaNote = r.RETTIFICAGIUNTA
+      ? `<div class="a4-notes-line"><strong>Rettifica importo deliberata dalla Giunta Comunale:</strong> ${esc(r.DELIBERARETTIFICA)} — ${esc(r.MOTIVORETTIFICA)} (Importo deliberato: ${fmtEur(r.IMPORTODELIBERATO)}).</div>`
+      : "";
 
     const html = `
       <div class="a4-page a4-page-first">
@@ -1573,59 +1574,80 @@
         <img src="${window.SPAZI_SEED.headerImage}" alt="Comune di San Martino di Venezze" class="a4-header-img" />
         <div class="a4-title">${titleStructure}</div>
         <div class="a4-num-line">
-          ATTO N. ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix} / ${r.ANNOAUTORIZZAZIONE} DEL ${fmtDateIt(r.DATAAUTORIZZAZIONE)}
+          NUM ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix} DEL ${fmtDateIt(r.DATAAUTORIZZAZIONE)} (ANNO ${r.ANNOAUTORIZZAZIONE})
         </div>
 
         <div class="a4-boxed-section">
-          <div class="a4-section-title">1. Dati del Richiedente</div>
-          <table class="a4-grid">${holderBlock}</table>
+          <div class="a4-section-title">DATI RICHIEDENTE</div>
+          <table class="a4-grid">${holderRows}</table>
         </div>
 
         <div class="a4-boxed-section">
-          <div class="a4-section-title">2. Dati dell'Autorizzazione</div>
+          <div class="a4-section-title">DATI AUTORIZZAZIONE</div>
           <table class="a4-grid">
-            <tr><td class="a4-lbl">RICHIESTA DEL</td><td>${fmtDateIt(r.DATADOMANDA)} — Prot. n. ${esc(r.PROTDOMANDA || "—")}</td></tr>
-            <tr><td class="a4-lbl">PERIODO UTILIZZO</td><td>Dal <strong>${fmtDateIt(r.DAL)}</strong> al <strong>${fmtDateIt(r.AL)}</strong> (Giorni: ${r.GIORNI || 1} · Utilizzi: ${r.PLURIUTILIZZO || 1})</td></tr>
-            <tr><td class="a4-lbl">ORARIO</td><td>Dalle ore <strong>${esc(r.DAORA || "—")}</strong> alle ore <strong>${esc(r.AORA || "—")}</strong></td></tr>
+            <tr><td class="a4-lbl">RICHIESTA DEL</td><td>${fmtDateIt(r.DATADOMANDA)} ${r.PROTDOMANDA ? "— Prot. " + esc(r.PROTDOMANDA) : ""}</td></tr>
+            <tr><td class="a4-lbl">DAL / AL</td><td>dal <strong>${fmtDateIt(r.DAL)}</strong> al <strong>${fmtDateIt(r.AL)}</strong> · Giorni: <strong>${r.GIORNI || 0}</strong> · Utilizzi: <strong>${r.PLURIUTILIZZO || 1}</strong></td></tr>
+            <tr><td class="a4-lbl">ORARIO DALLE / ALLE</td><td>dalle ore <strong>${esc(r.DAORA || "—")}</strong> alle ore <strong>${esc(r.AORA || "—")}</strong></td></tr>
             <tr><td class="a4-lbl">EVENTO PREVISTO</td><td><strong>${esc(r.RICHIESTA || "—")}</strong></td></tr>
-            <tr><td class="a4-lbl">REFERENTE SUL LUOGO</td><td>${esc(r.REFERENTE || r.RICHIEDENTE || "—")}</td></tr>
+            <tr><td class="a4-lbl">REFERENTE SUL LUOGO</td><td>${esc(r.REFERENTE || r.RICHIEDENTE || "—")} ${r.QUALITA ? "— " + esc(r.QUALITA) : ""}</td></tr>
           </table>
         </div>
 
-        <div class="a4-section-title">3. Tariffa di Utilizzo e Dettaglio Costi (IVA inclusa)</div>
+        <div class="a4-boxed-section">
+          <div class="a4-section-title">TARIFFA UTILIZZO</div>
+          <table class="a4-grid">
+            <tr>
+              <td class="a4-lbl">IMPONIBILE</td>
+              <td><strong>${fmtEur(r.IMPONIBILE)}</strong></td>
+              <td class="a4-lbl">IVA</td>
+              <td><strong>${fmtEur(r.IVA)}</strong></td>
+            </tr>
+            <tr>
+              <td class="a4-lbl">TOTALE CALCOLATO</td>
+              <td><strong>${fmtEur(r.TARIFFATOT)}</strong></td>
+              <td class="a4-lbl">TOTALE DA PAGARE</td>
+              <td><strong>${r.GRATUITO ? "€ 0,00 (Gratuito)" : fmtEur(r.DAPAGARE)}</strong></td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="a4-section-title">DETTAGLIO RICHIESTE E RELATIVI COSTI (IVA inclusa)</div>
         <table class="a4-cost-table">
-          <thead>
-            <tr>
-              <th>Voce di utilizzo / servizio</th>
-              <th style="width:22%; text-align:right;">Importo</th>
-            </tr>
-          </thead>
           <tbody>
-            <tr><td>Utilizzo sala (${r.GIORNI || 1} gg)</td><td style="text-align:right;">${fmtEur(r.COSTOSALA)}</td></tr>
-            ${Number(r.COSTOCUCINA) > 0 ? `<tr><td>Utilizzo cucina (${r.GIORNICUCINA || r.GIORNI || 1} gg)</td><td style="text-align:right;">${fmtEur(r.COSTOCUCINA)}</td></tr>` : ""}
-            ${Number(r.COSTOPULIZIA) > 0 ? `<tr><td>Pulizia sala</td><td style="text-align:right;">${fmtEur(r.COSTOPULIZIA)}</td></tr>` : ""}
-            ${Number(r.COSTOPULIZIACUCINA) > 0 ? `<tr><td>Pulizia cucina</td><td style="text-align:right;">${fmtEur(r.COSTOPULIZIACUCINA)}</td></tr>` : ""}
-            ${Number(r.COSTOAUDIO) > 0 ? `<tr><td>Impianto audio e video con operatore</td><td style="text-align:right;">${fmtEur(r.COSTOAUDIO)}</td></tr>` : ""}
-            ${Number(r.COSTOCAUZIONE) > 0 ? `<tr><td>Cauzione</td><td style="text-align:right;">${fmtEur(r.COSTOCAUZIONE)}</td></tr>` : ""}
-            <tr>
-              <td><strong>Imponibile: ${fmtEur(r.IMPONIBILE)} · IVA 22%: ${fmtEur(r.IVA)}</strong></td>
-              <td style="text-align:right;"><strong>Totale: ${fmtEur(r.TARIFFATOT)}</strong></td>
-            </tr>
-            <tr>
-              <td><strong>TOTALE EFFETTIVO DA PAGARE</strong> ${r.GRATUITO ? `(Esente: ${esc(r.MOTIVOGRATIS)})` : ""}</td>
-              <td style="text-align:right; font-size:10.5pt;"><strong>${fmtEur(r.DAPAGARE)}</strong></td>
-            </tr>
+            <tr><td class="a4-lbl">COSTO UTILIZZO SALA</td><td style="text-align:right;">${fmtEur(r.COSTOSALA)}</td><td class="a4-lbl">GIORNI</td><td style="text-align:right; width:12%;">${r.GIORNI || 0}</td></tr>
+            <tr><td class="a4-lbl">${r.CUCINA ? "✔ CUCINA" : "CUCINA"}</td><td style="text-align:right;">${fmtEur(r.COSTOCUCINA)}</td><td class="a4-lbl">GIORNI CUCINA</td><td style="text-align:right;">${r.GIORNICUCINA || 0}</td></tr>
+            <tr><td class="a4-lbl">PULIZIASALA</td><td style="text-align:right;">${fmtEur(r.COSTOPULIZIA)}</td><td class="a4-lbl">PULIZIACUCINA</td><td style="text-align:right;">${fmtEur(r.COSTOPULIZIACUCINA)}</td></tr>
+            <tr><td class="a4-lbl">CAUZIONE</td><td style="text-align:right;">${fmtEur(r.COSTOCAUZIONE)}</td><td class="a4-lbl">AUDIO</td><td style="text-align:right;">${fmtEur(r.COSTOAUDIO)}</td></tr>
           </tbody>
         </table>
-        ${giuntaNote}
-        <div class="a4-notes-line"><strong>NOTE PARTICOLARI:</strong> ${noteText}</div>
+      </div>
 
+      <div class="a4-page a4-page-first">
+        ${r.ANNULLATO ? `<div class="a4-watermark-cancelled">ANNULLATA</div>` : ""}
+        <img src="${window.SPAZI_SEED.headerImage}" alt="Comune di San Martino di Venezze" class="a4-header-img" />
         <div class="a4-pagopa">
-          <p style="margin:0 0 4px;">Il soggetto utilizzatore si impegna a versare tempestivamente la somma complessiva comprensiva di IVA, per l'utilizzo dell'impianto nel periodo richiesto, scegliendo una delle seguenti modalità:</p>
-          <p style="margin:0 0 4px;">utilizzando il sistema <strong>PAGO PA</strong> disponibile sul sito internet <strong>www.venezze.it</strong> sezione <strong>PAGOPA SAN MARTINO DI VENEZZE</strong> Pagamenti spontanei Anonimi), selezionare Pagamento Spontaneo - DIRITTI VARI con la causale: <strong>“${fac.causalePagoPA}”</strong></p>
-          <p style="margin:0 0 2px;"><strong>presso lo sportello comunale - Ufficio Segreteria - Servizi Demografici (solo con POS)</strong></p>
-          <p style="margin:0 0 4px;"><strong><u>dall'APP MUNICIPIUM</u></strong> - Servizi Online - Pagamenti Digitali - pagamento spontaneo - Diritti vari.</p>
-          <p style="margin:0;">Oppure con l'avviso di pagamento allegato: presso gli <strong>Esercizi Commerciali</strong> autorizzati all'incasso PAGOPA (SISAL, Lottomatica, Banca); presso le <strong>Agenzie del suo Istituto Bancario</strong>; presso gli <strong>Uffici Postali</strong>.</p>
+          <p style="margin:0 0 6px;">Il soggetto utilizzatore si impegna a versare tempestivamente la somma complessiva comprensiva di IVA, per l'utilizzo dell'impianto nel periodo richiesto, scegliendo una delle seguenti modalità:</p>
+          <p style="margin:0 0 6px;">utilizzando il sistema <strong>PAGO PA</strong> disponibile sul sito internet <strong>www.venezze.it</strong> sezione <strong>PAGOPA SAN MARTINO DI VENEZZE</strong> Pagamenti spontanei Anonimi), selezionare Pagamento Spontaneo - DIRITTI VARI con la causale: <strong>“${fac.causalePagoPA}”</strong></p>
+          <p style="margin:0 0 4px;"><strong>presso lo sportello comunale - Ufficio Segreteria - Servizi Demografici (solo con POS)</strong></p>
+          <p style="margin:0 0 6px;"><strong><u>dall'APP MUNICIPIUM</u></strong> - Servizi Online - Pagamenti Digitali - pagamento spontaneo - Diritti vari.</p>
+          <p style="margin:0;">Oppure con l'avviso di pagamento allegato:<br/>
+          presso gli <strong>Esercizi Commerciali</strong> autorizzati all'incasso PAGOPA (SISAL, Lottomatica, Banca);<br/>
+          presso le <strong>Agenzie del suo Istituto Bancario</strong><br/>
+          presso gli <strong>Uffici Postali</strong>.</p>
+        </div>
+
+        <div class="a4-section-title" style="margin-top:12px;">NOTE PARTICOLARI</div>
+        <div class="a4-notes-line">${noteText}</div>
+        ${giuntaNote}
+
+        <div class="a4-clauses" style="margin-top:12px;">
+          <p>La presente autorizzazione non permette al titolare altre attività per le quali sono prescritte apposite autorizzazioni ed è accordata:<br/>
+          a) senza pregiudizio dei diritti di terzi;<br/>
+          b) con l'obbligo di riparare tutti gli eventuali danni derivanti dall'occupazione e di riconsegnare lo spazio assegnato nello stesso stato in cui si trovava al momento della consegna.</p>
+
+          <p>L'Amministrazione Comunale declina ogni responsabilità per danni a cose e persone che si dovessero verificare durante l'effettuazione dell'iniziativa di intrattenimento in questione, responsabilità che si intende a carico del richiedente, come da assunzione di responsabilità pervenuta unitamente alla richiesta di utilizzo dell'impianto.</p>
+
+          <p>La presente autorizzazione è comunque subordinata all'osservanza di tutte le disposizioni in materia di pubblici spettacoli, di igiene e di sicurezza e prevenzione incendi.</p>
         </div>
       </div>
 
@@ -1650,11 +1672,7 @@
 
           <p>Nel caso in cui il soggetto utilizzi, per la somministrazione di alimenti e bevande, le attrezzature in dotazione alla struttura, è obbligato all'osservanza delle norme vigenti in materia sanitaria, ivi compresa l'attivazione dei necessari procedimenti tramite il portale SUAP.</p>
 
-          <p>La presente autorizzazione non permette al titolare altre attività per le quali sono prescritte apposite autorizzazioni ed è accordata: a) senza pregiudizio dei diritti di terzi; b) con l'obbligo di riparare tutti gli eventuali danni derivanti dall'occupazione e di riconsegnare lo spazio assegnato nello stesso stato in cui si trovava al momento della consegna.</p>
-
-          <p>L'Amministrazione Comunale declina ogni responsabilità per danni a cose e persone che si dovessero verificare durante l'effettuazione dell'iniziativa di intrattenimento in questione, responsabilità che si intende a carico del richiedente, come da assunzione di responsabilità pervenuta unitamente alla richiesta di utilizzo dell'impianto. La presente autorizzazione è comunque subordinata all'osservanza di tutte le disposizioni in materia di pubblici spettacoli, di igiene e di sicurezza e prevenzione incendi.</p>
-
-          <p style="margin-top:6px;"><strong>Al fine di assicurare un corretto e ordinato uso del Centro Polivalente, a norma dell'art. 7 del vigente Regolamento Comunale per l'utilizzo della struttura (Norme di comportamento generale), è tassativamente vietato:</strong></p>
+          <p style="margin-top:8px;"><strong>Al fine di assicurare un corretto e ordinato uso del Centro Polivalente, a norma dell'art. 7 del vigente Regolamento Comunale per l'utilizzo della struttura (Norme di comportamento generale), è tassativamente vietato:</strong></p>
           <ol type="a">
             <li>svolgere attività diverse da quelle consentite e/o autorizzate;</li>
             <li>utilizzare la struttura al di fuori degli orari consentiti e/o autorizzati;</li>
@@ -2119,8 +2137,11 @@
     const btnOpenPriv = document.getElementById("btnOpenPagoPaPrivacy");
     if (btnOpenPriv) btnOpenPriv.addEventListener("click", () => window.open(PAGOPA_PRIVACY_URL, "_blank", "noopener"));
 
-    const btnPrepOpen = document.getElementById("btnPrepareAndOpenPagoPa");
-    if (btnPrepOpen) btnPrepOpen.addEventListener("click", prepareAndOpenPagoPa);
+    const btnPrepData = document.getElementById("btnPreparePagoPaData");
+    if (btnPrepData) btnPrepData.addEventListener("click", preparePagoPaDataOnly);
+
+    const btnOpenForm = document.getElementById("btnOpenPagoPaForm");
+    if (btnOpenForm) btnOpenForm.addEventListener("click", () => window.open(PAGOPA_FORM_URL, "_blank", "noopener"));
 
     const btnCopyBmUrl = document.getElementById("btnCopyUniversalBookmarklet");
     if (btnCopyBmUrl) {
@@ -2236,6 +2257,16 @@
         importo: String(p.importo || "0.00")
       }
     });
+  }
+
+  async function preparePagoPaDataOnly() {
+    const envelope = buildPagoPaClipboardEnvelope();
+    try {
+      await navigator.clipboard.writeText(envelope);
+      toast("Dati PagoPA preparati e copiati negli appunti!");
+    } catch {
+      prompt("Copia questo testo negli appunti (Ctrl+C):", envelope);
+    }
   }
 
   async function prepareAndOpenPagoPa() {

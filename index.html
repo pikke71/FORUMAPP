@@ -16,7 +16,7 @@
       <div class="brand-box">
         <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
         <h1 class="brand-title">SPAZI <span>COMUNE</span></h1>
-        <div class="brand-version">Versione 0.6B</div>
+        <div class="brand-version">Versione 0.7B</div>
         <p class="brand-sub">La gestione degli spazi comunali, in un unico posto.</p>
       </div>
 
@@ -718,15 +718,16 @@
             <div class="fieldset-header-flex">
               <span class="fieldset-title" style="margin:0; color: var(--lilac-700);">Compilazione Automatica PagoPA · Cittadino Digitale (Tipo 2867)</span>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm btn-ghost" id="btnOpenPagoPaPrivacy">1. Privacy PagoPA</button>
-                <button type="button" class="btn btn-sm btn-primary" id="btnPrepareAndOpenPagoPa">⚡ 2. Prepara Dati e Apri PagoPA</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btnPreparePagoPaData">1. Prepara i dati</button>
+                <button type="button" class="btn btn-sm btn-secondary" id="btnOpenPagoPaForm">2. Pagamento pagoPA</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="btnOpenPagoPaPrivacy">Privacy pagoPA</button>
                 <a class="btn btn-sm btn-secondary" id="btnBookmarkletPagoPa" href="javascript:void(0)" title="Trascina UNA SOLA VOLTA questo pulsante nella barra dei preferiti">★ Compila PagoPA (Preferito Fisso)</a>
               </div>
             </div>
             <p class="text-xs text-muted" style="margin:0 0 8px;">
               <strong>Come funziona (Opzione A):</strong><br/>
               • <strong>Solo la prima volta:</strong> trascina <em>"★ Compila PagoPA (Preferito Fisso)"</em> nella barra dei preferiti (oppure <button type="button" class="btn btn-sm btn-ghost" id="btnCopyUniversalBookmarklet" style="padding:2px 7px; font-size:11px;">Copia URL Preferito</button> e incollalo come indirizzo di un nuovo preferito).<br/>
-              • <strong>Ad ogni pratica:</strong> premi <strong>"⚡ 2. Prepara Dati e Apri PagoPA"</strong> (copia in automatico tutti i dati negli appunti e apre il portale), poi sulla scheda Cittadino Digitale clicca il preferito nella barra.
+              • <strong>Ad ogni pratica:</strong> premi <strong>1. Prepara i dati</strong> (copia i dati negli appunti), poi <strong>2. Pagamento pagoPA</strong> per aprire il portale e clicca il preferito nella barra per compilare i campi.
             </p>
             <div id="pagopaSummaryPreview"></div>
           </div>
@@ -756,8 +757,7 @@
       <div class="modal-footer">
         <div class="footer-left">
           <button type="button" class="btn btn-ghost hidden" id="btnPrintAuthFromModal">🖨 Anteprima / Stampa Autorizzazione</button>
-          <button type="button" class="btn btn-ghost hidden" id="btnPrintReceiptFromModal">🧾 Stampa Ricevuta</button>
-        </div>
+                  </div>
         <div class="footer-right">
           <button type="button" class="btn btn-ghost" id="btnCancelPractice">Annulla</button>
           <button type="button" class="btn btn-secondary" id="btnSaveDraft">Salva Bozza / Modifiche</button>
