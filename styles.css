@@ -885,3 +885,44 @@ html, body {
   .kpi-grid, .stats-split, .grid-3, .grid-4, .checks-grid, .totals-summary-grid { grid-template-columns: 1fr; }
   .span-2, .span-3, .span-4 { grid-column: span 1; }
 }
+
+
+/* ANAGRAFICA POPUP & INTERAZIONI */
+.clickable-row { cursor: pointer; }
+.detail-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+.kv-item {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+.kv-item span {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-500);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.kv-item strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink-900);
+  margin-top: 3px;
+  word-break: break-word;
+}
+.assoc-link-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--lilac-200);
+  background: var(--lilac-50);
+  border-radius: 10px;
+  margin-bottom: 8px;
+}

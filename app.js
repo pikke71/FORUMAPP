@@ -521,56 +521,74 @@
     document.getElementById("btnNewInFacility").addEventListener("click", () => openPracticeModal(tableName, null));
   }
 
-  // --- VISTA 3: ANAGRAFICHE ---
+  // --- VISTA 3: ANAGRAFICHE (RICERCA PER NOME + POPUP DETTAGLIO + FORM DEDICATO) ---
+  let activeDetailContext = { tableName: null, id: null, yearFilter: "ALL", searchFilter: "" };
+
   function renderRegistryView(container, tableName) {
     const isAssoc = tableName === "Associazioni";
     const list = (state.db[tableName] || []).slice().sort((a, b) =>
-      String(isAssoc ? a.DENOMINAZIONE : a.COGNOME).localeCompare(String(isAssoc ? b.DENOMINAZIONE : b.COGNOME))
+      String(isAssoc ? a.DENOMINAZIONE : a.COGNOME).localeCompare(String(isAssoc ? b.DENOMINAZIONE : b.COGNOME), "it")
     );
-    const term = state.filters.search.toLowerCase();
-    const filtered = list.filter(item =>
-      !term || Object.values(item).some(v => String(v || "").toLowerCase().includes(term))
-    );
+    const term = state.filters.search.trim().toLowerCase();
+    const filtered = list.filter(item => {
+      if (!term) return true;
+      const nameVal = String(isAssoc ? (item.DENOMINAZIONE || "") : (item.COGNOME || "")).toLowerCase();
+      return nameVal.includes(term);
+    });
 
     container.innerHTML = `
       <div class="panel-card">
         <div class="filter-bar">
-          <input type="text" id="regSearch" placeholder="Cerca in anagrafica..." value="${esc(state.filters.search)}" />
-          <button class="btn btn-primary" id="btnAddReg">+ Nuovo inserimento</button>
+          <input type="text" id="regSearch" placeholder="Cerca per nome${isAssoc ? " dell'associazione" : " e cognome"}..." value="${esc(state.filters.search)}" />
+          <button class="btn btn-primary" id="btnAddReg">+ ${isAssoc ? "Nuova Associazione" : "Nuova Persona Fisica"}</button>
+        </div>
+        <div class="text-sm text-muted" style="margin-bottom: 12px;">
+          <strong>${filtered.length}</strong> ${isAssoc ? "associazioni/enti" : "persone fisiche"} · Clicca su un nominativo per aprire la scheda, l'associazione collegata, l'elenco autorizzazioni per anno o avviare una nuova autorizzazione.
         </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
                 ${isAssoc
-                  ? "<th>Denominazione</th><th>Comune Sede</th><th>Referente</th><th>C.F. / P.IVA</th><th>Contatti</th><th>Azioni</th>"
-                  : "<th>Cognome e Nome</th><th>Codice Fiscale</th><th>Comune Residenza</th><th>Contatti</th><th>Azioni</th>"}
+                  ? "<th>Nome Associazione / Ente</th><th>Partita IVA</th><th>Comune Sede</th><th>Referente</th><th>Contatti</th><th>Azioni</th>"
+                  : "<th>Nome e Cognome</th><th>Codice Fiscale</th><th>Comune Residenza</th><th>Contatti</th><th>Azioni</th>"}
               </tr>
             </thead>
             <tbody>
               ${filtered.map(r => {
+                const recId = isAssoc ? r.ID : r.IDANAG;
                 if (isAssoc) {
                   return `
-                    <tr>
+                    <tr class="clickable-row" onclick="window.SpaziApp.openRegistryDetail('Associazioni', ${recId})">
                       <td><strong>${esc(r.DENOMINAZIONE)}</strong><br><span class="text-xs text-muted">${esc(r.INDIRIZZOASSOCIAZIONE || "")}</span></td>
-                      <td>${esc(r.CITTAASSOCIAZIONE || "")}</td>
-                      <td>${esc(r.COGNOME || "")} <span class="text-xs text-muted">(${esc(r.QUALITA || "Ref.")})</span></td>
-                      <td class="mono">${esc(r.CF || r.PIVA || "—")}</td>
+                      <td class="mono"><strong>${esc(r.PIVA || "—")}</strong>${r.CF ? `<br><span class="text-xs text-muted">C.F. ${esc(r.CF)}</span>` : ""}</td>
+                      <td>${esc(r.CITTAASSOCIAZIONE || "—")}</td>
+                      <td>${esc(r.COGNOME || "—")} ${r.QUALITA ? `<span class="text-xs text-muted">(${esc(r.QUALITA)})</span>` : ""}</td>
                       <td>${esc(r.MAIL || "")}<br><span class="text-xs text-muted">${esc(r.TELEFONO || "")}</span></td>
-                      <td><button class="btn btn-sm btn-danger" onclick="window.SpaziApp.deleteRegistry('Associazioni', ${r.ID})">Elimina</button></td>
+                      <td onclick="event.stopPropagation();">
+                        <div style="display:flex; gap:5px;">
+                          <button class="btn btn-sm btn-secondary" onclick="window.SpaziApp.openRegistryDetail('Associazioni', ${recId})">Apri scheda</button>
+                          <button class="btn btn-sm btn-danger" onclick="window.SpaziApp.deleteRegistry('Associazioni', ${recId})">Elimina</button>
+                        </div>
+                      </td>
                     </tr>
                   `;
                 }
                 return `
-                  <tr>
+                  <tr class="clickable-row" onclick="window.SpaziApp.openRegistryDetail('Anagrafica', ${recId})">
                     <td><strong>${esc(r.COGNOME)}</strong><br><span class="text-xs text-muted">${esc(r.INDIRIZZOPERSONA || "")}</span></td>
-                    <td class="mono">${esc(r.CFPERSONA || "—")}</td>
-                    <td>${esc(r.CITTAPERSONA || "")}</td>
+                    <td class="mono"><strong>${esc(r.CFPERSONA || "—")}</strong></td>
+                    <td>${esc(r.CITTAPERSONA || "—")}</td>
                     <td>${esc(r.MAILPRIVATO || "")}<br><span class="text-xs text-muted">${esc(r.CELLULARE || "")}</span></td>
-                    <td><button class="btn btn-sm btn-danger" onclick="window.SpaziApp.deleteRegistry('Anagrafica', ${r.IDANAG})">Elimina</button></td>
+                    <td onclick="event.stopPropagation();">
+                      <div style="display:flex; gap:5px;">
+                        <button class="btn btn-sm btn-secondary" onclick="window.SpaziApp.openRegistryDetail('Anagrafica', ${recId})">Apri scheda</button>
+                        <button class="btn btn-sm btn-danger" onclick="window.SpaziApp.deleteRegistry('Anagrafica', ${recId})">Elimina</button>
+                      </div>
+                    </td>
                   </tr>
                 `;
-              }).join("") || `<tr><td colspan="6" class="text-muted">Nessuna scheda in anagrafica. Puoi salvarle anche direttamente dalla maschera di nuova domanda.</td></tr>`}
+              }).join("") || `<tr><td colspan="6" class="text-muted">Nessuna scheda trovata. Clicca sul pulsante in alto per inserirne una nuova.</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -581,41 +599,417 @@
       state.filters.search = e.target.value;
       renderRegistryView(container, tableName);
     });
-    document.getElementById("btnAddReg").addEventListener("click", () => {
-      if (isAssoc) {
-        const denom = prompt("Denominazione Associazione / Ente:");
-        if (!denom) return;
-        const city = prompt("Comune sede:", "San Martino di Venezze") || "";
-        const ref = prompt("Cognome e Nome Legale Rappresentante:") || "";
-        const cf = prompt("Codice Fiscale / P.IVA Associazione:") || "";
-        const mail = prompt("Email / PEC:") || "";
-        state.db.Associazioni.push({
-          ID: nextId(state.db.Associazioni, "ID"),
-          DENOMINAZIONE: denom.trim(),
-          CITTAASSOCIAZIONE: city.trim(),
-          COGNOME: ref.trim(),
-          QUALITA: "Presidente",
-          CF: cf.trim(),
-          MAIL: mail.trim()
-        });
-      } else {
-        const name = prompt("Cognome e Nome:");
-        if (!name) return;
-        const cf = prompt("Codice Fiscale:") || "";
-        const city = prompt("Comune di residenza:", "San Martino di Venezze") || "";
-        const phone = prompt("Cellulare / Telefono:") || "";
-        state.db.Anagrafica.push({
-          IDANAG: nextId(state.db.Anagrafica, "IDANAG"),
-          COGNOME: name.trim(),
-          CFPERSONA: cf.trim().toUpperCase(),
-          CITTAPERSONA: city.trim(),
-          CELLULARE: phone.trim()
-        });
-      }
-      saveDatabase("Anagrafica aggiornata");
-      renderRegistryView(container, tableName);
-      toast("Scheda anagrafica salvata.");
+    document.getElementById("btnAddReg").addEventListener("click", () => openRegistryFormModal(tableName, null));
+  }
+
+  function openRegistryFormModal(tableName, existingId) {
+    const isAssoc = tableName === "Associazioni";
+    document.getElementById("r_table").value = tableName;
+    document.getElementById("r_id").value = existingId || "";
+    document.getElementById("regFormBadge").textContent = isAssoc ? "ASSOCIAZIONI ED ENTI" : "PERSONE FISICHE";
+    document.getElementById("regFormTitle").textContent = existingId
+      ? (isAssoc ? "Modifica Associazione / Ente" : "Modifica Persona Fisica")
+      : (isAssoc ? "Nuova Associazione / Ente" : "Nuova Persona Fisica");
+
+    document.getElementById("regPersonFields").classList.toggle("hidden", isAssoc);
+    document.getElementById("regAssocFields").classList.toggle("hidden", !isAssoc);
+
+    const key = isAssoc ? "ID" : "IDANAG";
+    const row = existingId != null
+      ? ((state.db[tableName] || []).find(x => Number(x[key]) === Number(existingId)) || {})
+      : {};
+
+    if (!isAssoc) {
+      document.getElementById("r_COGNOME").value = row.COGNOME || "";
+      document.getElementById("r_CFPERSONA").value = row.CFPERSONA || "";
+      document.getElementById("r_NATO").value = row.NATO || "";
+      document.getElementById("r_DATANASCITA").value = row.DATANASCITA || "";
+      document.getElementById("r_INDIRIZZOPERSONA").value = row.INDIRIZZOPERSONA || "";
+      document.getElementById("r_CITTAPERSONA").value = row.CITTAPERSONA || "San Martino di Venezze";
+      document.getElementById("r_PERSONALMENTE").checked = Boolean(row.PERSONALMENTE);
+      document.getElementById("r_MAILPRIVATO").value = row.MAILPRIVATO || "";
+      document.getElementById("r_CELLULARE").value = row.CELLULARE || "";
+    } else {
+      document.getElementById("r_DENOMINAZIONE").value = row.DENOMINAZIONE || "";
+      document.getElementById("r_PIVA").value = row.PIVA || "";
+      document.getElementById("r_CF").value = row.CF || "";
+      document.getElementById("r_INDIRIZZOASSOCIAZIONE").value = row.INDIRIZZOASSOCIAZIONE || "";
+      document.getElementById("r_CITTAASSOCIAZIONE").value = row.CITTAASSOCIAZIONE || "San Martino di Venezze";
+      document.getElementById("r_TELEFONO").value = row.TELEFONO || "";
+      document.getElementById("r_MAIL").value = row.MAIL || "";
+      document.getElementById("r_QUALITA").value = row.QUALITA || "Presidente";
+      document.getElementById("r_ASSOC_COGNOME").value = row.COGNOME || "";
+      document.getElementById("r_ASSOC_CFPERSONA").value = row.CFPERSONA || "";
+      document.getElementById("r_ASSOC_NATO").value = row.NATO || "";
+      document.getElementById("r_ASSOC_DATANASCITA").value = row.DATANASCITA || "";
+      document.getElementById("r_ASSOC_INDIRIZZOPERSONA").value = row.INDIRIZZOPERSONA || "";
+      document.getElementById("r_ASSOC_CITTAPERSONA").value = row.CITTAPERSONA || "";
+    }
+
+    document.getElementById("registryFormModal").classList.remove("hidden");
+  }
+
+  function saveRegistryFormModal() {
+    const tableName = document.getElementById("r_table").value;
+    const isAssoc = tableName === "Associazioni";
+    const existingIdRaw = document.getElementById("r_id").value;
+    const existingId = existingIdRaw ? Number(existingIdRaw) : null;
+    const key = isAssoc ? "ID" : "IDANAG";
+
+    if (!isAssoc) {
+      const cognome = document.getElementById("r_COGNOME").value.trim();
+      const cf = document.getElementById("r_CFPERSONA").value.trim().toUpperCase();
+      if (!cognome) return alert("Il campo 'Nome e Cognome' è obbligatorio per le persone fisiche.");
+      if (!cf) return alert("Il campo 'Codice Fiscale' è obbligatorio per le persone fisiche.");
+
+      const record = {
+        IDANAG: existingId || nextId(state.db.Anagrafica, "IDANAG"),
+        COGNOME: cognome,
+        CFPERSONA: cf,
+        NATO: document.getElementById("r_NATO").value.trim(),
+        DATANASCITA: document.getElementById("r_DATANASCITA").value,
+        INDIRIZZOPERSONA: document.getElementById("r_INDIRIZZOPERSONA").value.trim(),
+        CITTAPERSONA: document.getElementById("r_CITTAPERSONA").value.trim(),
+        PERSONALMENTE: document.getElementById("r_PERSONALMENTE").checked,
+        MAILPRIVATO: document.getElementById("r_MAILPRIVATO").value.trim(),
+        CELLULARE: document.getElementById("r_CELLULARE").value.trim()
+      };
+
+      const idx = state.db.Anagrafica.findIndex(x => Number(x.IDANAG) === record.IDANAG);
+      if (idx >= 0) state.db.Anagrafica[idx] = record;
+      else state.db.Anagrafica.push(record);
+    } else {
+      const denom = document.getElementById("r_DENOMINAZIONE").value.trim();
+      const piva = document.getElementById("r_PIVA").value.trim();
+      if (!denom) return alert("Il campo 'Nome dell'Associazione' è obbligatorio per le associazioni.");
+      if (!piva) return alert("Il campo 'Partita IVA' è obbligatorio per le associazioni.");
+
+      const record = {
+        ID: existingId || nextId(state.db.Associazioni, "ID"),
+        DENOMINAZIONE: denom,
+        PIVA: piva,
+        CF: document.getElementById("r_CF").value.trim().toUpperCase(),
+        INDIRIZZOASSOCIAZIONE: document.getElementById("r_INDIRIZZOASSOCIAZIONE").value.trim(),
+        CITTAASSOCIAZIONE: document.getElementById("r_CITTAASSOCIAZIONE").value.trim(),
+        TELEFONO: document.getElementById("r_TELEFONO").value.trim(),
+        MAIL: document.getElementById("r_MAIL").value.trim(),
+        QUALITA: document.getElementById("r_QUALITA").value.trim(),
+        COGNOME: document.getElementById("r_ASSOC_COGNOME").value.trim(),
+        CFPERSONA: document.getElementById("r_ASSOC_CFPERSONA").value.trim().toUpperCase(),
+        NATO: document.getElementById("r_ASSOC_NATO").value.trim(),
+        DATANASCITA: document.getElementById("r_ASSOC_DATANASCITA").value,
+        INDIRIZZOPERSONA: document.getElementById("r_ASSOC_INDIRIZZOPERSONA").value.trim(),
+        CITTAPERSONA: document.getElementById("r_ASSOC_CITTAPERSONA").value.trim()
+      };
+
+      const idx = state.db.Associazioni.findIndex(x => Number(x.ID) === record.ID);
+      if (idx >= 0) state.db.Associazioni[idx] = record;
+      else state.db.Associazioni.push(record);
+    }
+
+    saveDatabase("Anagrafica salvata");
+    document.getElementById("registryFormModal").classList.add("hidden");
+    renderCurrentView();
+    toast("Scheda anagrafica salvata.");
+  }
+
+  function findRelatedAssociations(personRow) {
+    const assocs = state.db.Associazioni || [];
+    const cf = String(personRow.CFPERSONA || "").trim().toUpperCase();
+    const cognome = String(personRow.COGNOME || "").trim().toLowerCase();
+    return assocs.filter(a => {
+      const aCf = String(a.CFPERSONA || "").trim().toUpperCase();
+      const aRef = String(a.COGNOME || "").trim().toLowerCase();
+      return (cf && aCf && cf === aCf) || (cognome && aRef && cognome === aRef);
     });
+  }
+
+  function findSubjectAuthorizations(tableName, subjectRow) {
+    const isAssoc = tableName === "Associazioni";
+    const denom = String(subjectRow.DENOMINAZIONE || "").trim().toLowerCase();
+    const cognome = String(subjectRow.COGNOME || "").trim().toLowerCase();
+    const cf = String(subjectRow.CFPERSONA || "").trim().toUpperCase();
+
+    return ["Prenotazioni", "Prenotazioni_CASA", "Prenotazioni_SALA"].flatMap(tbl =>
+      (state.db[tbl] || [])
+        .filter(r => !r._deleted && Number(r.NUMAUTORIZZAZIONE) > 0)
+        .map(r => ({ ...r, _table: tbl }))
+        .filter(r => {
+          if (isAssoc) {
+            return denom && String(r.ASSOCIAZIONE || "").trim().toLowerCase() === denom;
+          }
+          const rCf = String(r.CFRICHIEDENTE || "").trim().toUpperCase();
+          const rReq = String(r.RICHIEDENTE || "").trim().toLowerCase();
+          return (cf && rCf && cf === rCf) || (cognome && rReq && cognome === rReq);
+        })
+    ).sort((a, b) => (Number(b.ANNOAUTORIZZAZIONE) - Number(a.ANNOAUTORIZZAZIONE)) || (Number(b.NUMAUTORIZZAZIONE) - Number(a.NUMAUTORIZZAZIONE)));
+  }
+
+  function openRegistryDetailModal(tableName, id, keepFilters = false) {
+    const isAssoc = tableName === "Associazioni";
+    const key = isAssoc ? "ID" : "IDANAG";
+    const subject = (state.db[tableName] || []).find(x => Number(x[key]) === Number(id));
+    if (!subject) return toast("Scheda non trovata.");
+
+    if (!keepFilters) {
+      activeDetailContext = { tableName, id: Number(id), yearFilter: "ALL", searchFilter: "" };
+    } else {
+      activeDetailContext.tableName = tableName;
+      activeDetailContext.id = Number(id);
+    }
+
+    const displayName = isAssoc ? (subject.DENOMINAZIONE || "Associazione") : (subject.COGNOME || "Persona Fisica");
+    document.getElementById("regDetailBadge").textContent = isAssoc ? "ASSOCIAZIONE / ENTE" : "PERSONA FISICA";
+    document.getElementById("regDetailTitle").textContent = displayName;
+    document.getElementById("regDetailMeta").textContent = isAssoc
+      ? `ID #${subject.ID} · P.IVA ${subject.PIVA || "—"}`
+      : `ID #${subject.IDANAG} · C.F. ${subject.CFPERSONA || "—"}`;
+
+    // Sezione Associazione collegata
+    let assocSectionHtml = "";
+    if (isAssoc) {
+      assocSectionHtml = `
+        <div class="fieldset-box mt-12">
+          <div class="fieldset-title">Legale Rappresentante / Referente Associato</div>
+          <div class="detail-kv-grid">
+            <div class="kv-item"><span>Referente</span><strong>${esc(subject.COGNOME || "—")}</strong></div>
+            <div class="kv-item"><span>Qualità / Ruolo</span><strong>${esc(subject.QUALITA || "—")}</strong></div>
+            <div class="kv-item"><span>Codice Fiscale Referente</span><strong class="mono">${esc(subject.CFPERSONA || "—")}</strong></div>
+          </div>
+        </div>
+      `;
+    } else {
+      const linkedAssocs = findRelatedAssociations(subject);
+      assocSectionHtml = `
+        <div class="fieldset-box mt-12">
+          <div class="fieldset-title">Associazione Collegata</div>
+          ${linkedAssocs.length > 0
+            ? linkedAssocs.map(a => `
+              <div class="assoc-link-card">
+                <div>
+                  <strong>${esc(a.DENOMINAZIONE)}</strong>
+                  <div class="text-xs text-muted">P.IVA: <span class="mono">${esc(a.PIVA || "—")}</span> · Sede: ${esc(a.CITTAASSOCIAZIONE || "—")} · Ruolo: ${esc(a.QUALITA || "Referente")}</div>
+                </div>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="window.SpaziApp.openRegistryDetail('Associazioni', ${a.ID})">Apri Associazione</button>
+              </div>
+            `).join("")
+            : `<p class="text-sm text-muted" style="margin:0;">Nessuna associazione collegata a questo nominativo/codice fiscale nell'anagrafica associazioni.</p>`}
+        </div>
+      `;
+    }
+
+    // Autorizzazioni rilasciate suddivise/ricercabili per anno
+    const allAuths = findSubjectAuthorizations(tableName, subject);
+    const years = Array.from(new Set(allAuths.map(a => String(a.ANNOAUTORIZZAZIONE || "")).filter(Boolean))).sort((a, b) => Number(b) - Number(a));
+    const selYear = activeDetailContext.yearFilter;
+    const qTerm = activeDetailContext.searchFilter.trim().toLowerCase();
+
+    const filteredAuths = allAuths.filter(a => {
+      if (selYear !== "ALL" && String(a.ANNOAUTORIZZAZIONE) !== selYear) return false;
+      if (!qTerm) return true;
+      return [a.NUMAUTORIZZAZIONE, a.ANNOAUTORIZZAZIONE, a.RICHIESTA, FACILITIES[a._table]?.shortName, a.PROTDOMANDA]
+        .some(v => String(v || "").toLowerCase().includes(qTerm));
+    });
+
+    // Raggruppamento per anno se "Tutti gli anni" è selezionato
+    const groupedByYear = {};
+    filteredAuths.forEach(a => {
+      const y = String(a.ANNOAUTORIZZAZIONE || "N.D.");
+      if (!groupedByYear[y]) groupedByYear[y] = [];
+      groupedByYear[y].push(a);
+    });
+    const orderedYears = Object.keys(groupedByYear).sort((a, b) => Number(b) - Number(a));
+
+    const authTableRowsHtml = orderedYears.length > 0
+      ? orderedYears.map(y => `
+          <tr style="background: var(--bg-subtle);">
+            <td colspan="7"><strong>Anno ${esc(y)}</strong> <span class="text-xs text-muted">(${groupedByYear[y].length} autorizzazioni)</span></td>
+          </tr>
+          ${groupedByYear[y].map(a => {
+            const fac = FACILITIES[a._table];
+            const st = a.ANNULLATO
+              ? `<span class="badge badge-cancelled">Annullata</span>`
+              : `<span class="badge badge-issued">Rilasciata</span>`;
+            return `
+              <tr class="${a.ANNULLATO ? "row-cancelled" : ""}">
+                <td class="mono"><strong>${a.NUMAUTORIZZAZIONE}${fac.codeSuffix} / ${a.ANNOAUTORIZZAZIONE}</strong></td>
+                <td><strong>${esc(fac.shortName)}</strong></td>
+                <td>${esc(a.RICHIESTA || "—")}</td>
+                <td>${fmtDateIt(a.DAL)} ${a.AL && a.AL !== a.DAL ? "→ " + fmtDateIt(a.AL) : ""}</td>
+                <td class="mono">${a.GRATUITO ? "Gratuito" : fmtEur(a.DAPAGARE)}</td>
+                <td>${st}</td>
+                <td>
+                  <div style="display:flex; gap:4px;">
+                    <button type="button" class="btn btn-sm btn-ghost" onclick="window.SpaziApp.editPracticeFromDetail('${a._table}', ${a.ID})">Apri</button>
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="window.SpaziApp.printAuthorization('${a._table}', ${a.ID})">Stampa</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join("")}
+        `).join("")
+      : `<tr><td colspan="7" class="text-muted">Nessuna autorizzazione rilasciata trovata con i filtri selezionati.</td></tr>`;
+
+    const infoCardsHtml = isAssoc
+      ? `
+        <div class="detail-kv-grid">
+          <div class="kv-item"><span>Denominazione</span><strong>${esc(subject.DENOMINAZIONE || "—")}</strong></div>
+          <div class="kv-item"><span>Partita IVA</span><strong class="mono">${esc(subject.PIVA || "—")}</strong></div>
+          <div class="kv-item"><span>Codice Fiscale Ente</span><strong class="mono">${esc(subject.CF || "—")}</strong></div>
+          <div class="kv-item"><span>Indirizzo Sede</span><strong>${esc(subject.INDIRIZZOASSOCIAZIONE || "—")}</strong></div>
+          <div class="kv-item"><span>Comune Sede</span><strong>${esc(subject.CITTAASSOCIAZIONE || "—")}</strong></div>
+          <div class="kv-item"><span>Telefono / Email</span><strong>${esc(subject.TELEFONO || "—")} · ${esc(subject.MAIL || "—")}</strong></div>
+        </div>
+      `
+      : `
+        <div class="detail-kv-grid">
+          <div class="kv-item"><span>Nome e Cognome</span><strong>${esc(subject.COGNOME || "—")}</strong></div>
+          <div class="kv-item"><span>Codice Fiscale</span><strong class="mono">${esc(subject.CFPERSONA || "—")}</strong></div>
+          <div class="kv-item"><span>Comune di Residenza</span><strong>${esc(subject.CITTAPERSONA || "—")}</strong></div>
+          <div class="kv-item"><span>Indirizzo</span><strong>${esc(subject.INDIRIZZOPERSONA || "—")}</strong></div>
+          <div class="kv-item"><span>Nascita</span><strong>${esc(subject.NATO || "—")} ${subject.DATANASCITA ? "(" + fmtDateIt(subject.DATANASCITA) + ")" : ""}</strong></div>
+          <div class="kv-item"><span>Telefono / Email</span><strong>${esc(subject.CELLULARE || "—")} · ${esc(subject.MAILPRIVATO || "—")}</strong></div>
+        </div>
+      `;
+
+    document.getElementById("regDetailBody").innerHTML = `
+      <div class="fieldset-box">
+        <div class="fieldset-title">Dati Anagrafici</div>
+        ${infoCardsHtml}
+      </div>
+
+      ${assocSectionHtml}
+
+      <div class="fieldset-box mt-12">
+        <div class="fieldset-header-flex">
+          <span class="fieldset-title">Autorizzazioni Già Rilasciate (${allAuths.length} totali)</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="text" id="detailAuthSearch" placeholder="Filtra evento, sala o numero..." value="${esc(activeDetailContext.searchFilter)}" style="padding:6px 10px; border:1px solid var(--border); border-radius:7px; font-size:12.5px;" />
+            <select id="detailAuthYear" style="padding:6px 10px; border:1px solid var(--border); border-radius:7px; font-size:12.5px;">
+              <option value="ALL" ${selYear === "ALL" ? "selected" : ""}>Tutti gli anni (suddivisi)</option>
+              ${years.map(y => `<option value="${y}" ${selYear === y ? "selected" : ""}>Anno ${y}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Atto N.</th>
+                <th>Struttura</th>
+                <th>Evento</th>
+                <th>Periodo</th>
+                <th>Importo</th>
+                <th>Stato</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody>${authTableRowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("detailAuthYear").addEventListener("change", e => {
+      activeDetailContext.yearFilter = e.target.value;
+      openRegistryDetailModal(tableName, id, true);
+    });
+    document.getElementById("detailAuthSearch").addEventListener("input", e => {
+      activeDetailContext.searchFilter = e.target.value;
+      openRegistryDetailModal(tableName, id, true);
+    });
+
+    document.getElementById("registryDetailModal").classList.remove("hidden");
+  }
+
+  function startNewAuthorizationFromSubject(tableName, id) {
+    const isAssoc = tableName === "Associazioni";
+    const key = isAssoc ? "ID" : "IDANAG";
+    const subject = (state.db[tableName] || []).find(x => Number(x[key]) === Number(id));
+    if (!subject) return;
+
+    const today = new Date().toISOString().slice(0, 10);
+    const city = isAssoc ? (subject.CITTAASSOCIAZIONE || "") : (subject.CITTAPERSONA || "");
+    const isLocal = String(city).trim().toUpperCase() === "SAN MARTINO DI VENEZZE";
+
+    const row = {
+      ID: 0,
+      _version: 1,
+      PRIVATO: !isAssoc,
+      RICHIEDENTE: isAssoc ? (subject.COGNOME || "") : (subject.COGNOME || ""),
+      RESIDENZA: isAssoc ? "" : (subject.CITTAPERSONA || ""),
+      CFRICHIEDENTE: isAssoc ? (subject.CFPERSONA || "") : (subject.CFPERSONA || ""),
+      INDIRIZZOPERSONA: isAssoc ? "" : (subject.INDIRIZZOPERSONA || ""),
+      MAILPRIVATO: isAssoc ? "" : (subject.MAILPRIVATO || ""),
+      CELLULARE: isAssoc ? "" : (subject.CELLULARE || ""),
+      ASSOCIAZIONE: isAssoc ? (subject.DENOMINAZIONE || "") : "",
+      INDIRIZZOASSOCIAZIONE: isAssoc ? (subject.INDIRIZZOASSOCIAZIONE || "") : "",
+      SEDE: isAssoc ? (subject.CITTAASSOCIAZIONE || "") : "",
+      CF: isAssoc ? (subject.CF || "") : "",
+      PIVA: isAssoc ? (subject.PIVA || "") : "",
+      QUALITA: isAssoc ? (subject.QUALITA || "Presidente") : "",
+      MAIL_ASSOC: isAssoc ? (subject.MAIL || "") : "",
+      TELEFONO_ASSOC: isAssoc ? (subject.TELEFONO || "") : "",
+      LOCALE: isLocal,
+      DATADOMANDA: today,
+      PROTDOMANDA: "",
+      NUMAUTORIZZAZIONE: 0,
+      ANNOAUTORIZZAZIONE: new Date().getFullYear(),
+      DATAAUTORIZZAZIONE: today,
+      DAL: today,
+      AL: today,
+      DAORA: "09:00",
+      AORA: "12:00",
+      GIORNI: 1,
+      PLURIUTILIZZO: 1,
+      COMPLETO: false,
+      SALA: true,
+      CUCINA: false,
+      PULIZIASALA: false,
+      PULIZIACUCINA: false,
+      AUDIO: false,
+      CAUZIONE: false,
+      RISCALDAMENTO: false,
+      GIORNICUCINA: 0,
+      RICHIESTA: "",
+      REFERENTE: isAssoc ? (subject.COGNOME || "") : "",
+      NOTE: "",
+      COSTOSALA: 0,
+      COSTOPULIZIA: 0,
+      COSTOCUCINA: 0,
+      COSTOPULIZIACUCINA: 0,
+      COSTOAUDIO: 0,
+      COSTOCAUZIONE: 0,
+      COSTOCALCOLATO: 0,
+      TARIFFATOT: 0,
+      IMPONIBILE: 0,
+      IVA: 0,
+      DAPAGARE: 0,
+      GRATUITO: false,
+      MOTIVOGRATIS: "",
+      RETTIFICAGIUNTA: false,
+      IMPORTODELIBERATO: 0,
+      DELIBERARETTIFICA: "",
+      MOTIVORETTIFICA: "",
+      PAGATO: false,
+      DATAPAGATO: "",
+      IMPORTOPAGATO: 0,
+      ESITO: true,
+      FIRMA: "Responsabile del Servizio - Dott. Guido Poli",
+      ANNULLATO: false,
+      DATAANNULLATO: "",
+      MOTIVIANNULLATO: "",
+      _categoriaTariffa: "",
+      _durataBreve: true
+    };
+
+    document.getElementById("registryDetailModal").classList.add("hidden");
+    currentEditingRow = { table: "Prenotazioni", data: row };
+    populatePracticeForm("Prenotazioni", row);
+    document.querySelectorAll("#practiceTabs .tab-btn").forEach((b, i) => b.classList.toggle("active", i === 0));
+    document.querySelectorAll("#practiceForm .tab-pane").forEach((p, i) => p.classList.toggle("active", i === 0));
+    document.getElementById("practiceModal").classList.remove("hidden");
   }
 
   // --- VISTA 4: TARIFFARI ANNUALI (DELIBERE G.C.) ---
@@ -1591,13 +1985,35 @@
       renderTariffLinesTable();
     });
 
+
+    // Modale Anagrafica Form & Dettaglio
+    document.getElementById("closeRegistryFormModal").addEventListener("click", () => document.getElementById("registryFormModal").classList.add("hidden"));
+    document.getElementById("btnCancelRegistryForm").addEventListener("click", () => document.getElementById("registryFormModal").classList.add("hidden"));
+    document.getElementById("btnSaveRegistryForm").addEventListener("click", saveRegistryFormModal);
+
+    document.getElementById("closeRegistryDetailModal").addEventListener("click", () => document.getElementById("registryDetailModal").classList.add("hidden"));
+    document.getElementById("btnCloseRegDetailFooter").addEventListener("click", () => document.getElementById("registryDetailModal").classList.add("hidden"));
+    document.getElementById("btnEditRegistryFromDetail").addEventListener("click", () => {
+      if (!activeDetailContext.tableName || activeDetailContext.id == null) return;
+      document.getElementById("registryDetailModal").classList.add("hidden");
+      openRegistryFormModal(activeDetailContext.tableName, activeDetailContext.id);
+    });
+    document.getElementById("btnNewAuthFromDetail").addEventListener("click", () => {
+      if (!activeDetailContext.tableName || activeDetailContext.id == null) return;
+      startNewAuthorizationFromSubject(activeDetailContext.tableName, activeDetailContext.id);
+    });
+
     // Modale stampa
     document.getElementById("closePrintModal").addEventListener("click", () => document.getElementById("printModal").classList.add("hidden"));
   }
 
   // API globale per pulsanti inline nelle tabelle
   window.SpaziApp = {
-    editPractice: openPracticeModal,
+    openRegistryDetail: openRegistryDetailModal,
+    editPracticeFromDetail: (tbl, id) => {
+      document.getElementById("registryDetailModal").classList.add("hidden");
+      openPracticeModal(tbl, id);
+    },
     printAuthorization,
     printReceipt,
     editTariff: openTariffModal,

@@ -107,6 +107,182 @@
     </main>
   </div>
 
+  <!-- MODALE INSERIMENTO / MODIFICA ANAGRAFICA (PERSONA FISICA / ASSOCIAZIONE) -->
+  <div class="modal-backdrop hidden" id="registryFormModal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="modal-badge" id="regFormBadge">ANAGRAFICA</span>
+          <h3 class="modal-title" id="regFormTitle">Nuova Scheda Anagrafica</h3>
+        </div>
+        <button class="btn-icon" id="closeRegistryFormModal" aria-label="Chiudi">✕</button>
+      </div>
+
+      <form id="registryForm" class="modal-body">
+        <input type="hidden" id="r_table" />
+        <input type="hidden" id="r_id" />
+
+        <!-- FORM PERSONA FISICA -->
+        <div id="regPersonFields" class="hidden">
+          <div class="fieldset-box">
+            <div class="fieldset-title">Dati Identificativi e Residenza (Persona Fisica)</div>
+            <div class="grid-3">
+              <div class="field span-2">
+                <label for="r_COGNOME">Nome e Cognome *</label>
+                <input type="text" id="r_COGNOME" placeholder="es. Rossi Mario" />
+              </div>
+              <div class="field">
+                <label for="r_CFPERSONA">Codice Fiscale *</label>
+                <input type="text" id="r_CFPERSONA" maxlength="16" style="text-transform:uppercase" placeholder="RSSMRA..." />
+              </div>
+              <div class="field">
+                <label for="r_NATO">Luogo di nascita</label>
+                <input type="text" id="r_NATO" placeholder="es. Rovigo" />
+              </div>
+              <div class="field">
+                <label for="r_DATANASCITA">Data di nascita</label>
+                <input type="date" id="r_DATANASCITA" />
+              </div>
+              <div class="field">
+                <label for="r_CITTAPERSONA">Comune di residenza</label>
+                <input type="text" id="r_CITTAPERSONA" placeholder="San Martino di Venezze" />
+              </div>
+              <div class="field span-2">
+                <label for="r_INDIRIZZOPERSONA">Indirizzo di residenza</label>
+                <input type="text" id="r_INDIRIZZOPERSONA" placeholder="Via / Piazza e civico" />
+              </div>
+              <div class="field checkbox-align">
+                <label class="check-label">
+                  <input type="checkbox" id="r_PERSONALMENTE" />
+                  <span>Agisce personalmente</span>
+                </label>
+              </div>
+              <div class="field span-2">
+                <label for="r_MAILPRIVATO">Email</label>
+                <input type="email" id="r_MAILPRIVATO" placeholder="nome@esempio.it" />
+              </div>
+              <div class="field">
+                <label for="r_CELLULARE">Cellulare / Telefono</label>
+                <input type="text" id="r_CELLULARE" placeholder="es. 333 0000000" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FORM ASSOCIAZIONE -->
+        <div id="regAssocFields" class="hidden">
+          <div class="fieldset-box">
+            <div class="fieldset-title">Dati Associazione / Ente</div>
+            <div class="grid-3">
+              <div class="field span-2">
+                <label for="r_DENOMINAZIONE">Nome dell'Associazione / Ente *</label>
+                <input type="text" id="r_DENOMINAZIONE" placeholder="es. Pro Loco San Martino di Venezze" />
+              </div>
+              <div class="field">
+                <label for="r_PIVA">Partita IVA *</label>
+                <input type="text" id="r_PIVA" placeholder="es. 01234567890" />
+              </div>
+              <div class="field">
+                <label for="r_CF">Codice Fiscale Ente</label>
+                <input type="text" id="r_CF" style="text-transform:uppercase" placeholder="Codice fiscale associazione" />
+              </div>
+              <div class="field">
+                <label for="r_INDIRIZZOASSOCIAZIONE">Indirizzo sede</label>
+                <input type="text" id="r_INDIRIZZOASSOCIAZIONE" placeholder="Via / Piazza e civico" />
+              </div>
+              <div class="field">
+                <label for="r_CITTAASSOCIAZIONE">Comune sede</label>
+                <input type="text" id="r_CITTAASSOCIAZIONE" placeholder="San Martino di Venezze" />
+              </div>
+              <div class="field">
+                <label for="r_TELEFONO">Telefono</label>
+                <input type="text" id="r_TELEFONO" />
+              </div>
+              <div class="field span-2">
+                <label for="r_MAIL">Email / PEC</label>
+                <input type="email" id="r_MAIL" />
+              </div>
+            </div>
+          </div>
+
+          <div class="fieldset-box mt-12">
+            <div class="fieldset-title">Dati Legale Rappresentante / Referente</div>
+            <div class="grid-3">
+              <div class="field">
+                <label for="r_QUALITA">In qualità di</label>
+                <input type="text" id="r_QUALITA" placeholder="es. Presidente" />
+              </div>
+              <div class="field span-2">
+                <label for="r_ASSOC_COGNOME">Nome e Cognome referente</label>
+                <input type="text" id="r_ASSOC_COGNOME" />
+              </div>
+              <div class="field">
+                <label for="r_ASSOC_CFPERSONA">Codice Fiscale referente</label>
+                <input type="text" id="r_ASSOC_CFPERSONA" maxlength="16" style="text-transform:uppercase" />
+              </div>
+              <div class="field">
+                <label for="r_ASSOC_NATO">Luogo di nascita referente</label>
+                <input type="text" id="r_ASSOC_NATO" />
+              </div>
+              <div class="field">
+                <label for="r_ASSOC_DATANASCITA">Data di nascita referente</label>
+                <input type="date" id="r_ASSOC_DATANASCITA" />
+              </div>
+              <div class="field span-2">
+                <label for="r_ASSOC_INDIRIZZOPERSONA">Indirizzo referente</label>
+                <input type="text" id="r_ASSOC_INDIRIZZOPERSONA" />
+              </div>
+              <div class="field">
+                <label for="r_ASSOC_CITTAPERSONA">Comune residenza referente</label>
+                <input type="text" id="r_ASSOC_CITTAPERSONA" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <div class="modal-footer">
+        <div class="footer-left">
+          <span class="text-xs text-muted">* Campi obbligatori verificati al salvataggio</span>
+        </div>
+        <div class="footer-right">
+          <button type="button" class="btn btn-ghost" id="btnCancelRegistryForm">Annulla</button>
+          <button type="button" class="btn btn-primary" id="btnSaveRegistryForm">✓ Salva Anagrafica</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP DETTAGLIO SOGGETTO ANAGRAFICO, ASSOCIAZIONE, STORICO AUTORIZZAZIONI E NUOVA AUTORIZZAZIONE -->
+  <div class="modal-backdrop hidden" id="registryDetailModal">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <div>
+          <span class="modal-badge" id="regDetailBadge">SCHEDA ANAGRAFICA</span>
+          <h3 class="modal-title" id="regDetailTitle">Dettaglio Soggetto</h3>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-sm btn-ghost" id="btnEditRegistryFromDetail">✎ Modifica Dati</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnNewAuthFromDetail">+ Nuova Autorizzazione</button>
+          <button class="btn-icon" id="closeRegistryDetailModal" aria-label="Chiudi">✕</button>
+        </div>
+      </div>
+
+      <div class="modal-body" id="regDetailBody">
+        <!-- Popolato dinamicamente da app.js -->
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-left">
+          <span class="text-xs text-muted" id="regDetailMeta"></span>
+        </div>
+        <div class="footer-right">
+          <button type="button" class="btn btn-ghost" id="btnCloseRegDetailFooter">Chiudi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODALE SCHEDA PRATICA / AUTORIZZAZIONE -->
   <div class="modal-backdrop hidden" id="practiceModal">
     <div class="modal-dialog modal-xl">
@@ -566,7 +742,7 @@
           <span class="modal-badge">DELIBERA ANNUALE GIUNTA COMUNALE</span>
           <h3 class="modal-title" id="tariffModalTitle">Gestione Tariffario</h3>
         </div>
-        <button class="btn-icon" id="closeTariffModal">✕</button>
+        <button class="btn-icon" id="closeTariffModal" aria-label="Chiudi">✕</button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="t_id" />
