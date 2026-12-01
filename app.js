@@ -1255,6 +1255,7 @@
     populateTariffCategoryDropdown(tableName, r);
     refreshTotalsDisplay();
     renderAttachmentsList(r._attachments || []);
+    refreshPagoPaPreview();
 
     const issued = Number(r.NUMAUTORIZZAZIONE) > 0;
     document.getElementById("btnPrintAuthFromModal").classList.toggle("hidden", !issued);
@@ -2061,10 +2062,179 @@
       });
     }
 
+
+    const btnCloseExport = document.getElementById("btnCloseAndExport");
+    if (btnCloseExport) btnCloseExport.addEventListener("click", closeAndExportDatabase);
+
+    const btnOpenPriv = document.getElementById("btnOpenPagoPaPrivacy");
+    if (btnOpenPriv) btnOpenPriv.addEventListener("click", () => window.open(PAGOPA_PRIVACY_URL, "_blank", "noopener"));
+
+    const btnOpenForm = document.getElementById("btnOpenPagoPaForm");
+    if (btnOpenForm) btnOpenForm.addEventListener("click", () => window.open(PAGOPA_FORM_URL, "_blank", "noopener"));
+
+    const btnCopyScript = document.getElementById("btnCopyPagoPaScript");
+    if (btnCopyScript) {
+      btnCopyScript.addEventListener("click", async () => {
+        const snippet = buildAutoFillConsoleSnippet(buildPagoPaPayload());
+        try {
+          await navigator.clipboard.writeText(snippet);
+          toast("Script di auto-compilazione PagoPA copiato negli appunti!");
+        } catch {
+          prompt("Copia questo script e incollalo nella Console (F12) della pagina PagoPA:", snippet);
+        }
+      });
+    }
+
     // Modale stampa
     document.getElementById("closePrintModal").addEventListener("click", () => document.getElementById("printModal").classList.add("hidden"));
   }
 
+
+
+  // --- CHIUSURA CON ESPORTAZIONE AUTOMATICA JSON ---
+  let savedFileHandle = null;
+
+  async function closeAndExportDatabase() {
+    saveDatabase("Chiusura turno");
+    const jsonPayload = JSON.stringify(state.db, null, 2);
+    const stamp = new Date().toISOString().slice(0, 10);
+    const defaultName = `SpaziComune-Archivio-${stamp}.json`;
+
+    try {
+      if (window.showSaveFilePicker) {
+        if (!savedFileHandle) {
+          savedFileHandle = await window.showSaveFilePicker({
+            suggestedName: defaultName,
+            types: [{
+              description: "Archivio JSON Spazi Comune",
+              accept: { "application/json": [".json"] }
+            }]
+          });
+        }
+        const writable = await savedFileHandle.createWritable();
+        await writable.write(jsonPayload);
+        await writable.close();
+        toast("Archivio JSON salvato e aggiornato nella cartella selezionata.");
+      } else {
+        exportFullJson();
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        toast("Salvataggio file annullato dall'operatore.");
+      } else {
+        exportFullJson();
+      }
+    }
+
+    if (confirm("Esportazione JSON completata.\nVuoi azzerare la sessione locale del browser prima di chiudere o lasciare i dati pronti?")) {
+      localStorage.removeItem(STORAGE_KEY);
+      state.db = loadDatabase();
+      updateSidebarBadges();
+      renderCurrentView();
+      toast("Sessione locale ripulita.");
+    }
+  }
+
+  // --- AUTOMAZIONE PAGOPA CITTADINO DIGITALE ---
+  const PAGOPA_PRIVACY_URL = "https://www.cittadinodigitale.it/apspagopa/Payment/PagamentiAnonimiPrivacy?idTipoPagamento=2867&avvisoGenerico=False";
+  const PAGOPA_FORM_URL = "https://www.cittadinodigitale.it/apspagopa/Payment/PagamentiAnonimiDatiPagamento?idTipoPagamento=2867&avvisoGenerico=False";
+
+  function buildPagoPaPayload() {
+    const { tableName, row } = readPracticeForm();
+    const fac = FACILITIES[tableName] || FACILITIES.Prenotazioni;
+    const isAssoc = !row.PRIVATO && Boolean(row.ASSOCIAZIONE);
+    const intestatario = isAssoc ? row.ASSOCIAZIONE : row.RICHIEDENTE;
+    const cfPiva = isAssoc ? (row.PIVA || row.CF || row.CFRICHIEDENTE || "") : (row.CFRICHIEDENTE || "");
+    const numAtto = Number(row.NUMAUTORIZZAZIONE) > 0
+      ? `Aut. n. ${row.NUMAUTORIZZAZIONE}${fac.codeSuffix}/${row.ANNOAUTORIZZAZIONE} del ${fmtDateIt(row.DATAAUTORIZZAZIONE)}`
+      : `Domanda del ${fmtDateIt(row.DATADOMANDA)}${row.PROTDOMANDA ? " Prot. " + row.PROTDOMANDA : ""}`;
+    const causale = `${fac.causalePagoPA} ${numAtto} - ${intestatario || ""}${row.RICHIESTA ? " (" + row.RICHIESTA + ")" : ""}`.trim();
+    const importoNum = Number(row.DAPAGARE || 0);
+
+    return {
+      urlPrivacy: PAGOPA_PRIVACY_URL,
+      urlForm: PAGOPA_FORM_URL,
+      struttura: fac.name,
+      intestatario: intestatario || "",
+      referente: row.RICHIEDENTE || "",
+      cfPiva: cfPiva || "",
+      email: (isAssoc ? row.MAIL_ASSOC : row.MAILPRIVATO) || "",
+      telefono: (isAssoc ? row.TELEFONO_ASSOC : row.CELLULARE) || "",
+      indirizzo: (isAssoc ? row.INDIRIZZOASSOCIAZIONE : row.INDIRIZZOPERSONA) || "",
+      comune: (isAssoc ? row.SEDE : row.RESIDENZA) || "",
+      importo: importoNum.toFixed(2),
+      importoIt: importoNum.toFixed(2).replace(".", ","),
+      causale
+    };
+  }
+
+  function refreshPagoPaPreview() {
+    const box = document.getElementById("pagopaSummaryPreview");
+    if (!box) return;
+    const p = buildPagoPaPayload();
+    box.innerHTML = `
+      <div class="kv-item"><span>Intestatario / Soggetto</span><strong>${esc(p.intestatario || "—")}</strong></div>
+      <div class="kv-item"><span>C.F. / Partita IVA</span><strong class="mono">${esc(p.cfPiva || "—")}</strong></div>
+      <div class="kv-item"><span>Importo da Versare</span><strong class="mono">${fmtEur(p.importo)}</strong></div>
+      <div class="kv-item span-3"><span>Causale PagoPA Generata</span><strong>${esc(p.causale)}</strong></div>
+    `;
+  }
+
+  function buildAutoFillConsoleSnippet(payload) {
+    const dataJson = JSON.stringify({
+      nominativo: payload.intestatario,
+      denominazione: payload.intestatario,
+      richiedente: payload.referente,
+      cf: payload.cfPiva,
+      piva: payload.cfPiva,
+      codiceFiscale: payload.cfPiva,
+      email: payload.email,
+      telefono: payload.telefono,
+      indirizzo: payload.indirizzo,
+      comune: payload.comune,
+      importo: payload.importo,
+      importoIt: payload.importoIt,
+      causale: payload.causale
+    });
+
+    return `(() => {
+  const d = ${dataJson};
+  const setVal = (el, val) => {
+    if (!el || !val) return false;
+    el.focus();
+    el.value = val;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    el.blur();
+    return true;
+  };
+  const inputs = Array.from(document.querySelectorAll("input, textarea, select"));
+  let filled = 0;
+  inputs.forEach(el => {
+    const meta = ((el.name || "") + " " + (el.id || "") + " " + (el.placeholder || "") + " " + (el.getAttribute("aria-label") || "")).toLowerCase();
+    if (el.type === "hidden" || el.disabled || el.readOnly) return;
+    if (meta.includes("importo") || meta.includes("amount") || meta.includes("euro")) {
+      if (setVal(el, el.type === "number" ? d.importo : d.importoIt)) filled++;
+    } else if (meta.includes("causale") || meta.includes("motivo") || meta.includes("oggetto") || meta.includes("descrizione")) {
+      if (setVal(el, d.causale)) filled++;
+    } else if (meta.includes("fiscale") || meta.includes("cf") || meta.includes("piva") || meta.includes("iva") || meta.includes("codice")) {
+      if (setVal(el, d.cf)) filled++;
+    } else if (meta.includes("nominativo") || meta.includes("denominazione") || meta.includes("ragione") || meta.includes("cognome") || meta.includes("nome") || meta.includes("intestatario")) {
+      if (setVal(el, d.nominativo)) filled++;
+    } else if (meta.includes("mail") || meta.includes("pec")) {
+      if (setVal(el, d.email)) filled++;
+    } else if (meta.includes("tel") || meta.includes("cell")) {
+      if (setVal(el, d.telefono)) filled++;
+    } else if (meta.includes("indirizzo") || meta.includes("via")) {
+      if (setVal(el, d.indirizzo)) filled++;
+    } else if (meta.includes("comune") || meta.includes("citta") || meta.includes("residenza")) {
+      if (setVal(el, d.comune)) filled++;
+    }
+  });
+  console.log("Campi compilati automaticamente:", filled, d);
+  alert("Compilazione automatica completata su " + filled + " campi. Verifica i valori prima di confermare l'avviso PagoPA.");
+})();`;
+  }
 
   // --- ALLEGATI PRATICA / AUTORIZZAZIONE ---
   function renderAttachmentsList(list) {

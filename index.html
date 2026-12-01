@@ -16,7 +16,7 @@
       <div class="brand-box">
         <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
         <h1 class="brand-title">SPAZI <span>COMUNE</span></h1>
-        <div class="brand-version">Versione 0.1B</div>
+        <div class="brand-version">Versione 0.2B</div>
         <p class="brand-sub">La gestione degli spazi comunali, in un unico posto.</p>
       </div>
 
@@ -95,6 +95,9 @@
           </button>
           <button class="btn btn-ghost" id="btnQuickImport" title="Importa o unisci file JSON da collega">
             ↑ Importa / Unisci JSON
+          </button>
+          <button class="btn btn-secondary" id="btnCloseAndExport" title="Salva backup, esporta il file JSON aggiornato e prepara la chiusura turno">
+            ⏻ Chiudi ed esporta JSON
           </button>
           <button class="btn btn-primary" id="btnNewMain">
             + Nuova Domanda / Autorizzazione
@@ -709,6 +712,21 @@
             <p class="text-xs text-muted mt-8">
               Nota numerazione: Forum e Centro C.A.S.A. seguono numerazione annuale separata; Sala Civica segue numerazione progressiva continua.
             </p>
+          </div>
+
+          <div class="fieldset-box mt-12" id="pagopaHelperBox" style="background: var(--lilac-50); border-color: var(--lilac-200);">
+            <div class="fieldset-header-flex">
+              <span class="fieldset-title" style="margin:0; color: var(--lilac-700);">Automazione Avviso PagoPA (Cittadino Digitale · Tipo 2867)</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-secondary" id="btnOpenPagoPaPrivacy">1. Apri Privacy PagoPA</button>
+                <button type="button" class="btn btn-sm btn-secondary" id="btnOpenPagoPaForm">2. Apri Pagamento PagoPA</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btnCopyPagoPaScript">⚡ Copia Script Auto-Compilazione</button>
+              </div>
+            </div>
+            <p class="text-xs text-muted" style="margin:0 0 8px;">
+              Apri la pagina Cittadino Digitale, supera l'eventuale schermata privacy, poi premi <strong>"Copia Script Auto-Compilazione"</strong> ed incollalo nella Console del browser (<code>F12</code> → Console) oppure usalo tramite bookmarklet/estensione per compilare automaticamente i campi con i dati della pratica.
+            </p>
+            <div class="detail-kv-grid" id="pagopaSummaryPreview"></div>
           </div>
 
           <div class="fieldset-box danger-box mt-12">
