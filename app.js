@@ -1515,17 +1515,21 @@
         ATTO N. ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix} / ${r.ANNOAUTORIZZAZIONE} DEL ${fmtDateIt(r.DATAAUTORIZZAZIONE)}
       </div>
 
-      <div class="a4-section-title">1. Dati del Richiedente</div>
-      <table class="a4-grid">${holderBlock}</table>
+      <div class="a4-boxed-section">
+        <div class="a4-section-title">1. Dati del Richiedente</div>
+        <table class="a4-grid">${holderBlock}</table>
+      </div>
 
-      <div class="a4-section-title">2. Dati dell'Autorizzazione</div>
-      <table class="a4-grid">
-        <tr><td class="a4-lbl">RICHIESTA DEL</td><td>${fmtDateIt(r.DATADOMANDA)} — Prot. n. ${esc(r.PROTDOMANDA || "—")}</td></tr>
-        <tr><td class="a4-lbl">PERIODO UTILIZZO</td><td>Dal <strong>${fmtDateIt(r.DAL)}</strong> al <strong>${fmtDateIt(r.AL)}</strong> (Giorni: ${r.GIORNI || 1} · Utilizzi: ${r.PLURIUTILIZZO || 1})</td></tr>
-        <tr><td class="a4-lbl">ORARIO</td><td>Dalle ore <strong>${esc(r.DAORA || "—")}</strong> alle ore <strong>${esc(r.AORA || "—")}</strong></td></tr>
-        <tr><td class="a4-lbl">EVENTO PREVISTO</td><td><strong>${esc(r.RICHIESTA || "—")}</strong></td></tr>
-        <tr><td class="a4-lbl">REFERENTE SUL LUOGO</td><td>${esc(r.REFERENTE || r.RICHIEDENTE || "—")}</td></tr>
-      </table>
+      <div class="a4-boxed-section">
+        <div class="a4-section-title">2. Dati dell'Autorizzazione</div>
+        <table class="a4-grid">
+          <tr><td class="a4-lbl">RICHIESTA DEL</td><td>${fmtDateIt(r.DATADOMANDA)} — Prot. n. ${esc(r.PROTDOMANDA || "—")}</td></tr>
+          <tr><td class="a4-lbl">PERIODO UTILIZZO</td><td>Dal <strong>${fmtDateIt(r.DAL)}</strong> al <strong>${fmtDateIt(r.AL)}</strong> (Giorni: ${r.GIORNI || 1} · Utilizzi: ${r.PLURIUTILIZZO || 1})</td></tr>
+          <tr><td class="a4-lbl">ORARIO</td><td>Dalle ore <strong>${esc(r.DAORA || "—")}</strong> alle ore <strong>${esc(r.AORA || "—")}</strong></td></tr>
+          <tr><td class="a4-lbl">EVENTO PREVISTO</td><td><strong>${esc(r.RICHIESTA || "—")}</strong></td></tr>
+          <tr><td class="a4-lbl">REFERENTE SUL LUOGO</td><td>${esc(r.REFERENTE || r.RICHIEDENTE || "—")}</td></tr>
+        </table>
+      </div>
 
       <div class="a4-section-title">3. Tariffa di Utilizzo e Dettaglio Costi (IVA inclusa)</div>
       <table class="a4-cost-table">
@@ -1556,19 +1560,55 @@
       ${r.NOTE ? `<p><strong>Note particolari:</strong> ${esc(r.NOTE)}</p>` : ""}
 
       <div class="a4-pagopa">
-        <strong>Modalità di versamento (prima dell'utilizzo):</strong> il soggetto utilizzatore versa la somma complessiva tramite sistema <strong>PagoPA</strong> su <em>www.venezze.it</em> (Pagamento Spontaneo – Diritti Vari, causale: <em>"${fac.causalePagoPA}"</em>), tramite App <strong>Municipium</strong> oppure presso lo sportello comunale (solo POS).
+        <strong>Modalità di versamento:</strong> il soggetto utilizzatore si impegna a versare tempestivamente la somma complessiva comprensiva di IVA, per l'utilizzo dell'impianto nel periodo richiesto, scegliendo una delle seguenti modalità:
+        <ul style="margin:6px 0 0 18px; padding:0;">
+          <li>utilizzando il sistema <strong>PAGO PA</strong> disponibile sul sito internet <em>www.venezze.it</em> (sezione PAGOPA SAN MARTINO DI VENEZZE Pagamenti spontanei Anonimi), selezionare Pagamento Spontaneo – DIRITTI VARI con la causale: <em>“${fac.causalePagoPA}”</em>;</li>
+          <li>presso lo sportello comunale – Ufficio Segreteria – Servizi Demografici (solo con POS);</li>
+          <li>dall'<strong>APP MUNICIPIUM</strong> – Servizi Online – Pagamenti Digitali – pagamento spontaneo – Diritti vari;</li>
+          <li>oppure con l'avviso di pagamento allegato presso gli <strong>Esercizi Commerciali</strong> autorizzati all'incasso PAGOPA (SISAL, Lottomatica, Banca), le <strong>Agenzie del proprio Istituto Bancario</strong> o gli <strong>Uffici Postali</strong>.</li>
+        </ul>
       </div>
 
+      <div class="a4-page-break"></div>
+
+      <img src="${window.SPAZI_SEED.headerImage}" alt="Comune di San Martino di Venezze" class="a4-header-img" />
       <div class="a4-clauses">
-        <strong>Prescrizioni ai sensi dell'art. 8 del vigente Regolamento Comunale:</strong>
-        <ol>
-          <li>Individuare un responsabile/referente per l'utilizzo della struttura e garantirne la presenza per tutta la durata dell'iniziativa;</li>
-          <li>Rispettare le modalità riservate di gestione dell'impianto di allarme comunicate dall'Ufficio Tecnico e firmare il registro presenze;</li>
-          <li>Segnalare immediatamente all'Amministrazione Comunale eventuali danni riscontrati o provocati, con obbligo di riparazione;</li>
-          <li>Garantire la diminuzione dell'intensità della musica dalle ore 23:00 alle ore 01:00 nel rispetto della quiete pubblica;</li>
-          <li>Riconsegnare i locali, gli arredi e le attrezzature puliti e in perfetto stato, provvedendo allo spegnimento delle apparecchiature elettriche e alla chiusura degli accessi e delle finestre.</li>
+        <strong>Prescrizioni ai sensi dell'art. 8 del vigente Regolamento Comunale per l'utilizzo della struttura, è fatto obbligo a ciascun soggetto utilizzatore:</strong>
+        <ol type="a">
+          <li>di individuare un responsabile/referente per l'utilizzo della struttura; in mancanza di tale indicazione, si farà riferimento legale al rappresentante dell'associazione o del soggetto autorizzato all'utilizzo della struttura;</li>
+          <li>di garantire la presenza del concessionario o suo delegato responsabile durante il periodo d'uso al fine di garantire l'osservanza del presente Regolamento;</li>
+          <li>di comunicare il referente responsabile dell'utilizzo dell'impianto di allarme, al quale verranno comunicate, con obbligo di riservatezza, le modalità di funzionamento del medesimo stabilite dal competente ufficio tecnico;</li>
+          <li>di apporre la firma nell'apposito registro presenze, a conferma dell'attività svolta e per eventuali osservazioni;</li>
+          <li>di richiedere preventivamente l'assenso ad utilizzare strumentazione e/o attrezzatura non in dotazione della struttura;</li>
+          <li>di fare segnalazione immediata all'Amministrazione comunale di eventuali danni riscontrati o provocati;</li>
+          <li>di garantire la diminuzione dell'intensità della musica dalle ore 23,00 alle ore 1,00 in modo da non arrecare disturbo alla quiete pubblica;</li>
+          <li>di riconsegnare i locali, le attrezzature e gli arredi, al termine dell'utilizzo, nelle medesime condizioni in cui sono stati consegnati ed in perfetto stato, compresa la pulizia con prodotti idonei, presenti nella struttura e forniti dal Comune. Qualora invece la pulizia non venga eseguita, l'utilizzatore è tenuto a corrispondere all'ente la tariffa prevista per le pulizie;</li>
+          <li>di occuparsi, al termine dell'utilizzo, dello spegnimento delle apparecchiature elettriche e della chiusura attenta dei vari ingressi, comprese le finestre.</li>
         </ol>
-        L'Amministrazione Comunale declina ogni responsabilità per danni a cose o persone durante l'iniziativa. L'autorizzazione è subordinata all'osservanza delle norme di sicurezza, prevenzione incendi e igiene (inclusa eventuale pratica SUAP per somministrazione).
+
+        <p>E' fatto inoltre obbligo a tutti gli utenti di usare tutti gli accorgimenti necessari affinché vengano rispettate scrupolosamente le norme di igiene e decoro, lasciando tutti gli ambienti puliti ed ordinati al termine dell'utilizzo.</p>
+
+        <p>Nel caso in cui il soggetto utilizzi, per la somministrazione di alimenti e bevande, le attrezzature in dotazione alla struttura, è obbligato all'osservanza delle norme vigenti in materia sanitaria, ivi compresa l'attivazione dei necessari procedimenti tramite il portale SUAP.</p>
+
+        <p>La presente autorizzazione non permette al titolare altre attività per le quali sono prescritte apposite autorizzazioni ed è accordata: a) senza pregiudizio dei diritti di terzi; b) con l'obbligo di riparare tutti gli eventuali danni derivanti dall'occupazione e di riconsegnare lo spazio assegnato nello stesso stato in cui si trovava al momento della consegna.</p>
+
+        <p>L'Amministrazione Comunale declina ogni responsabilità per danni a cose e persone che si dovessero verificare durante l'effettuazione dell'iniziativa di intrattenimento in questione, responsabilità che si intende a carico del richiedente, come da assunzione di responsabilità pervenuta unitamente alla richiesta di utilizzo dell'impianto. La presente autorizzazione è comunque subordinata all'osservanza di tutte le disposizioni in materia di pubblici spettacoli, di igiene e di sicurezza e prevenzione incendi.</p>
+
+        <p style="margin-top:10px;"><strong>Al fine di assicurare un corretto e ordinato uso della struttura, a norma dell'art. 7 del vigente Regolamento Comunale per l'utilizzo della struttura (Norme di comportamento generale), è tassativamente vietato:</strong></p>
+        <ol type="a">
+          <li>svolgere attività diverse da quelle consentite e/o autorizzate;</li>
+          <li>utilizzare la struttura al di fuori degli orari consentiti e/o autorizzati;</li>
+          <li>accedere ed utilizzare la struttura in assenza di specifica autorizzazione;</li>
+          <li>detenere le chiavi di accesso della struttura senza regolare autorizzazione, ovvero duplicare le chiavi che vengono fornite al richiedente, pena la sanzione pecuniaria, pari a Euro 200,00, nonchè formale denuncia per appropriazione indebita;</li>
+          <li>sub-concedere parzialmente o totalmente a terzi gli spazi avuti in uso;</li>
+          <li>spostare le attrezzature di proprietà comunale senza la preventiva autorizzazione dell'Amministrazione Comunale o usare le stesse attrezzature al di fuori della struttura cui sono destinate;</li>
+          <li>apportare modifiche ad impianti fissi o mobili o introdurre altri impianti fissi o mobili senza il preventivo consenso dell'amministrazione comunale; eventuali strutture ed impianti autorizzati dovranno essere rimossi al termine della concessione;</li>
+          <li>depositare materiale privato nella struttura o in altri locali in assenza di specifica autorizzazione scritta;</li>
+          <li>sporcare o imbrattare la struttura e/o le sue pertinenze e/o le relative attrezzature e servizi;</li>
+          <li>utilizzare la struttura come sede di associazioni;</li>
+          <li>protrarre oltre le ore 1,00 qualsiasi attività musicale o che comunque possa arrecare disturbo alla quiete pubblica;</li>
+          <li>somministrare bevande alcoliche ai minorenni, così come previsto dalle vigenti disposizioni in materia.</li>
+        </ol>
       </div>
 
       ${r.ANNULLATO ? `<p style="color:#991239; font-weight:bold; margin-top:8px;">ATTO ANNULLATO in data ${fmtDateIt(r.DATAANNULLATO)} — Motivo: ${esc(r.MOTIVIANNULLATO)}</p>` : ""}
@@ -1576,13 +1616,13 @@
       <div class="a4-sign-row">
         <div>San Martino di Venezze, lì ${fmtDateIt(r.DATAAUTORIZZAZIONE)}</div>
         <div style="text-align:center;">
-          <strong>Il Responsabile del Servizio</strong><br/>
-          ${esc(r.FIRMA || "Dott. Guido Poli")}
+          <strong>Firmato</strong><br/>
+          <strong>${esc(r.FIRMA || "Responsabile del Servizio - Dott. Guido Poli")}</strong>
         </div>
       </div>
     `;
 
-    document.getElementById("printModalTitle").textContent = `Autorizzazione n. ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix}/${r.ANNOAUTORIZZAZIONE}`;
+    document.getElementById("printModalTitle").textContent = `SPAZI COMUNE - SMV · Autorizzazione n. ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix}/${r.ANNOAUTORIZZAZIONE}`;
     document.getElementById("printSheetContent").innerHTML = html;
     document.getElementById("printModal").classList.remove("hidden");
   }
@@ -1611,10 +1651,10 @@
       </table>
       <div class="a4-sign-row" style="margin-top:45px;">
         <div>Data stampa: ${new Date().toLocaleDateString("it-IT")}</div>
-        <div style="text-align:center;"><strong>Ufficio Segreteria / Concessioni</strong><br/>Comune di San Martino di Venezze</div>
+        <div style="text-align:center;"><strong>Firmato</strong><br/><strong>${esc(r.FIRMA || "Responsabile del Servizio - Dott. Guido Poli")}</strong></div>
       </div>
     `;
-    document.getElementById("printModalTitle").textContent = `Ricevuta n. ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix}/${r.ANNOAUTORIZZAZIONE}`;
+    document.getElementById("printModalTitle").textContent = `SPAZI COMUNE - SMV · Ricevuta n. ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix}/${r.ANNOAUTORIZZAZIONE}`;
     document.getElementById("printSheetContent").innerHTML = html;
     document.getElementById("printModal").classList.remove("hidden");
   }
