@@ -16,7 +16,7 @@
       <div class="brand-box">
         <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
         <h1 class="brand-title">SPAZI <span>COMUNE</span></h1>
-        <div class="brand-version">Versione 0.3B</div>
+        <div class="brand-version">Versione 0.4B</div>
         <p class="brand-sub">La gestione degli spazi comunali, in un unico posto.</p>
       </div>
 
@@ -90,16 +90,16 @@
           </div>
         </div>
         <div class="topbar-actions">
-          <button class="btn btn-ghost" id="btnQuickExport" title="Esporta archivio JSON condivisibile">
+          <button type="button" class="btn btn-ghost" id="btnQuickExport" title="Esporta archivio JSON condivisibile">
             ↓ Esporta JSON
           </button>
-          <button class="btn btn-ghost" id="btnQuickImport" title="Importa o unisci file JSON da collega">
+          <button type="button" class="btn btn-ghost" id="btnQuickImport" title="Importa o unisci file JSON da collega">
             ↑ Importa / Unisci JSON
           </button>
-          <button class="btn btn-secondary" id="btnCloseAndExport" title="Salva backup, esporta il file JSON aggiornato e prepara la chiusura turno">
+          <button type="button" class="btn btn-secondary" id="btnCloseAndExport" title="Salva backup, esporta il file JSON aggiornato e prepara la chiusura turno">
             ⏻ Chiudi ed esporta JSON
           </button>
-          <button class="btn btn-primary" id="btnNewMain">
+          <button type="button" class="btn btn-primary" id="btnNewMain">
             + Nuova Domanda / Autorizzazione
           </button>
         </div>
@@ -119,7 +119,7 @@
           <span class="modal-badge" id="regFormBadge">ANAGRAFICA</span>
           <h3 class="modal-title" id="regFormTitle">Nuova Scheda Anagrafica</h3>
         </div>
-        <button class="btn-icon" id="closeRegistryFormModal" aria-label="Chiudi">✕</button>
+        <button type="button" class="btn-icon" id="closeRegistryFormModal" aria-label="Chiudi">✕</button>
       </div>
 
       <form id="registryForm" class="modal-body">
@@ -268,7 +268,7 @@
         <div class="topbar-actions">
           <button type="button" class="btn btn-sm btn-ghost" id="btnEditRegistryFromDetail">✎ Modifica Dati</button>
           <button type="button" class="btn btn-sm btn-primary" id="btnNewAuthFromDetail">+ Nuova Autorizzazione</button>
-          <button class="btn-icon" id="closeRegistryDetailModal" aria-label="Chiudi">✕</button>
+          <button type="button" class="btn-icon" id="closeRegistryDetailModal" aria-label="Chiudi">✕</button>
         </div>
       </div>
 
@@ -295,15 +295,15 @@
           <span class="modal-badge" id="practiceModalBadge">FORUM SAN MARTINO</span>
           <h3 class="modal-title" id="practiceModalTitle">Nuova Domanda di Utilizzo</h3>
         </div>
-        <button class="btn-icon" id="closePracticeModal" aria-label="Chiudi">✕</button>
+        <button type="button" class="btn-icon" id="closePracticeModal" aria-label="Chiudi">✕</button>
       </div>
 
       <div class="modal-tabs" id="practiceTabs">
-        <button class="tab-btn active" data-tab="tab-richiedente">1. Richiedente / Associazione</button>
-        <button class="tab-btn" data-tab="tab-prenotazione">2. Date, Orari e Struttura</button>
-        <button class="tab-btn" data-tab="tab-tariffe">3. Calcolo Tariffe e Pagamento</button>
-        <button class="tab-btn" data-tab="tab-giunta">4. Decisioni Giunta &amp; Esenzioni</button>
-        <button class="tab-btn" data-tab="tab-autorizzazione">5. Autorizzazione &amp; Annullamento</button>
+        <button type="button" class="tab-btn active" data-tab="tab-richiedente">1. Richiedente / Associazione</button>
+        <button type="button" class="tab-btn" data-tab="tab-prenotazione">2. Date, Orari e Struttura</button>
+        <button type="button" class="tab-btn" data-tab="tab-tariffe">3. Calcolo Tariffe e Pagamento</button>
+        <button type="button" class="tab-btn" data-tab="tab-giunta">4. Decisioni Giunta &amp; Esenzioni</button>
+        <button type="button" class="tab-btn" data-tab="tab-autorizzazione">5. Autorizzazione &amp; Annullamento</button>
       </div>
 
       <form id="practiceForm" class="modal-body">
@@ -716,17 +716,16 @@
 
           <div class="fieldset-box mt-12" id="pagopaHelperBox" style="background: var(--lilac-50); border-color: var(--lilac-200);">
             <div class="fieldset-header-flex">
-              <span class="fieldset-title" style="margin:0; color: var(--lilac-700);">Automazione Avviso PagoPA (Cittadino Digitale · Tipo 2867)</span>
+              <span class="fieldset-title" style="margin:0; color: var(--lilac-700);">Compilazione Rapida PagoPA (Cittadino Digitale · Tipo 2867)</span>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm btn-secondary" id="btnOpenPagoPaPrivacy">1. Apri Privacy PagoPA</button>
-                <button type="button" class="btn btn-sm btn-secondary" id="btnOpenPagoPaForm">2. Apri Pagamento PagoPA</button>
-                <button type="button" class="btn btn-sm btn-primary" id="btnCopyPagoPaScript">⚡ Copia Script Auto-Compilazione</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btnOpenPagoPaForm">2. Apri Pagamento PagoPA</button>
               </div>
             </div>
-            <p class="text-xs text-muted" style="margin:0 0 8px;">
-              Apri la pagina Cittadino Digitale, supera l'eventuale schermata privacy, poi premi <strong>"Copia Script Auto-Compilazione"</strong> ed incollalo nella Console del browser (<code>F12</code> → Console) oppure usalo tramite bookmarklet/estensione per compilare automaticamente i campi con i dati della pratica.
+            <p class="text-xs text-muted" style="margin:0 0 10px;">
+              Apri la pagina di pagamento Cittadino Digitale e usa i pulsanti <strong>Copia</strong> qui sotto per incollare velocemente nei campi del portale senza dover aprire la console del browser.
             </p>
-            <div class="detail-kv-grid" id="pagopaSummaryPreview"></div>
+            <div id="pagopaSummaryPreview"></div>
           </div>
 
           <div class="fieldset-box danger-box mt-12">
@@ -773,7 +772,7 @@
           <span class="modal-badge">DELIBERA ANNUALE GIUNTA COMUNALE</span>
           <h3 class="modal-title" id="tariffModalTitle">Gestione Tariffario</h3>
         </div>
-        <button class="btn-icon" id="closeTariffModal" aria-label="Chiudi">✕</button>
+        <button type="button" class="btn-icon" id="closeTariffModal" aria-label="Chiudi">✕</button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="t_id" />

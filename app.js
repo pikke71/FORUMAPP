@@ -2222,68 +2222,28 @@
     const box = document.getElementById("pagopaSummaryPreview");
     if (!box) return;
     const p = buildPagoPaPayload();
-    box.innerHTML = `
-      <div class="kv-item"><span>Intestatario / Soggetto</span><strong>${esc(p.intestatario || "—")}</strong></div>
-      <div class="kv-item"><span>C.F. / Partita IVA</span><strong class="mono">${esc(p.cfPiva || "—")}</strong></div>
-      <div class="kv-item"><span>Importo da Versare</span><strong class="mono">${fmtEur(p.importo)}</strong></div>
-      <div class="kv-item span-3"><span>Causale PagoPA Generata</span><strong>${esc(p.causale)}</strong></div>
+    const copyRow = (label, val, mono = false) => `
+      <div class="kv-item" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div style="min-width:0;">
+          <span>${esc(label)}</span>
+          <strong class="${mono ? "mono" : ""}">${esc(val || "—")}</strong>
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="window.SpaziApp.copyPagoPaValue(${JSON.stringify(val || "")}, ${JSON.stringify(label)})">Copia</button>
+      </div>
     `;
-  }
-
-  function buildAutoFillConsoleSnippet(payload) {
-    const dataJson = JSON.stringify({
-      nominativo: payload.intestatario,
-      denominazione: payload.intestatario,
-      richiedente: payload.referente,
-      cf: payload.cfPiva,
-      piva: payload.cfPiva,
-      codiceFiscale: payload.cfPiva,
-      email: payload.email,
-      telefono: payload.telefono,
-      indirizzo: payload.indirizzo,
-      comune: payload.comune,
-      importo: payload.importo,
-      importoIt: payload.importoIt,
-      causale: payload.causale
-    });
-
-    return `(() => {
-  const d = ${dataJson};
-  const setVal = (el, val) => {
-    if (!el || !val) return false;
-    el.focus();
-    el.value = val;
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-    el.dispatchEvent(new Event("change", { bubbles: true }));
-    el.blur();
-    return true;
-  };
-  const inputs = Array.from(document.querySelectorAll("input, textarea, select"));
-  let filled = 0;
-  inputs.forEach(el => {
-    const meta = ((el.name || "") + " " + (el.id || "") + " " + (el.placeholder || "") + " " + (el.getAttribute("aria-label") || "")).toLowerCase();
-    if (el.type === "hidden" || el.disabled || el.readOnly) return;
-    if (meta.includes("importo") || meta.includes("amount") || meta.includes("euro")) {
-      if (setVal(el, el.type === "number" ? d.importo : d.importoIt)) filled++;
-    } else if (meta.includes("causale") || meta.includes("motivo") || meta.includes("oggetto") || meta.includes("descrizione")) {
-      if (setVal(el, d.causale)) filled++;
-    } else if (meta.includes("fiscale") || meta.includes("cf") || meta.includes("piva") || meta.includes("iva") || meta.includes("codice")) {
-      if (setVal(el, d.cf)) filled++;
-    } else if (meta.includes("nominativo") || meta.includes("denominazione") || meta.includes("ragione") || meta.includes("cognome") || meta.includes("nome") || meta.includes("intestatario")) {
-      if (setVal(el, d.nominativo)) filled++;
-    } else if (meta.includes("mail") || meta.includes("pec")) {
-      if (setVal(el, d.email)) filled++;
-    } else if (meta.includes("tel") || meta.includes("cell")) {
-      if (setVal(el, d.telefono)) filled++;
-    } else if (meta.includes("indirizzo") || meta.includes("via")) {
-      if (setVal(el, d.indirizzo)) filled++;
-    } else if (meta.includes("comune") || meta.includes("citta") || meta.includes("residenza")) {
-      if (setVal(el, d.comune)) filled++;
-    }
-  });
-  console.log("Campi compilati automaticamente:", filled, d);
-  alert("Compilazione automatica completata su " + filled + " campi. Verifica i valori prima di confermare l'avviso PagoPA.");
-})();`;
+    box.innerHTML = `
+      <div class="detail-kv-grid">
+        ${copyRow("Intestatario / Soggetto", p.intestatario, false)}
+        ${copyRow("C.F. / Partita IVA", p.cfPiva, true)}
+        ${copyRow("Importo (€)", p.importoIt, true)}
+        ${copyRow("Email", p.email, false)}
+        ${copyRow("Telefono", p.telefono, true)}
+        ${copyRow("Comune", p.comune, false)}
+      </div>
+      <div class="mt-8">
+        ${copyRow("Causale Completa PagoPA", p.causale, false)}
+      </div>
+    `;
   }
 
   // --- ALLEGATI PRATICA / AUTORIZZAZIONE ---
@@ -2343,6 +2303,14 @@
 
   // API globale per pulsanti inline nelle tabelle
   window.SpaziApp = {
+    copyPagoPaValue: async (text, label) => {
+      try {
+        await navigator.clipboard.writeText(String(text ?? ""));
+        toast(`${label} copiato negli appunti.`);
+      } catch {
+        prompt(`Copia ${label}:`, String(text ?? ""));
+      }
+    },
     openAttachment: idx => {
       const list = currentEditingRow && Array.isArray(currentEditingRow.data._attachments) ? currentEditingRow.data._attachments : [];
       const att = list[idx];
