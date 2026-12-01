@@ -16,7 +16,7 @@
       <div class="brand-box">
         <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
         <h1 class="brand-title">SPAZI <span>COMUNE</span></h1>
-        <div class="brand-version">Versione 0.5B</div>
+        <div class="brand-version">Versione 0.6B</div>
         <p class="brand-sub">La gestione degli spazi comunali, in un unico posto.</p>
       </div>
 
@@ -719,12 +719,14 @@
               <span class="fieldset-title" style="margin:0; color: var(--lilac-700);">Compilazione Automatica PagoPA · Cittadino Digitale (Tipo 2867)</span>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm btn-ghost" id="btnOpenPagoPaPrivacy">1. Privacy PagoPA</button>
-                <button type="button" class="btn btn-sm btn-secondary" id="btnOpenPagoPaForm">2. Apri Pagamento PagoPA</button>
-                <a class="btn btn-sm btn-primary" id="btnBookmarkletPagoPa" href="javascript:void(0)" title="Trascina questo pulsante nella barra dei preferiti del browser per compilare PagoPA in 1 clic">★ Preferito Auto-Compila PagoPA</a>
+                <button type="button" class="btn btn-sm btn-primary" id="btnPrepareAndOpenPagoPa">⚡ 2. Prepara Dati e Apri PagoPA</button>
+                <a class="btn btn-sm btn-secondary" id="btnBookmarkletPagoPa" href="javascript:void(0)" title="Trascina UNA SOLA VOLTA questo pulsante nella barra dei preferiti">★ Compila PagoPA (Preferito Fisso)</a>
               </div>
             </div>
-            <p class="text-xs text-muted" style="margin:0 0 10px;">
-              <strong>Uso in 1 clic:</strong> trascina una sola volta <em>"★ Preferito Auto-Compila PagoPA"</em> nella barra dei preferiti del browser. Quando sei sulla pagina di pagamento Cittadino Digitale (campi <code>dato_pagamento_14380</code> ÷ <code>14384</code>), clicca il preferito nella barra per compilare tutto in automatico.
+            <p class="text-xs text-muted" style="margin:0 0 8px;">
+              <strong>Come funziona (Opzione A):</strong><br/>
+              • <strong>Solo la prima volta:</strong> trascina <em>"★ Compila PagoPA (Preferito Fisso)"</em> nella barra dei preferiti (oppure <button type="button" class="btn btn-sm btn-ghost" id="btnCopyUniversalBookmarklet" style="padding:2px 7px; font-size:11px;">Copia URL Preferito</button> e incollalo come indirizzo di un nuovo preferito).<br/>
+              • <strong>Ad ogni pratica:</strong> premi <strong>"⚡ 2. Prepara Dati e Apri PagoPA"</strong> (copia in automatico tutti i dati negli appunti e apre il portale), poi sulla scheda Cittadino Digitale clicca il preferito nella barra.
             </p>
             <div id="pagopaSummaryPreview"></div>
           </div>

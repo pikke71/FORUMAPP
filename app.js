@@ -2119,18 +2119,17 @@
     const btnOpenPriv = document.getElementById("btnOpenPagoPaPrivacy");
     if (btnOpenPriv) btnOpenPriv.addEventListener("click", () => window.open(PAGOPA_PRIVACY_URL, "_blank", "noopener"));
 
-    const btnOpenForm = document.getElementById("btnOpenPagoPaForm");
-    if (btnOpenForm) btnOpenForm.addEventListener("click", () => window.open(PAGOPA_FORM_URL, "_blank", "noopener"));
+    const btnPrepOpen = document.getElementById("btnPrepareAndOpenPagoPa");
+    if (btnPrepOpen) btnPrepOpen.addEventListener("click", prepareAndOpenPagoPa);
 
-    const btnCopyScript = document.getElementById("btnCopyPagoPaScript");
-    if (btnCopyScript) {
-      btnCopyScript.addEventListener("click", async () => {
-        const snippet = buildAutoFillConsoleSnippet(buildPagoPaPayload());
+    const btnCopyBmUrl = document.getElementById("btnCopyUniversalBookmarklet");
+    if (btnCopyBmUrl) {
+      btnCopyBmUrl.addEventListener("click", async () => {
         try {
-          await navigator.clipboard.writeText(snippet);
-          toast("Script di auto-compilazione PagoPA copiato negli appunti!");
+          await navigator.clipboard.writeText(UNIVERSAL_PAGOPA_BOOKMARKLET);
+          toast("URL del preferito fisso copiato! Creane uno nella barra dei preferiti e incolla come URL.");
         } catch {
-          prompt("Copia questo script e incollalo nella Console (F12) della pagina PagoPA:", snippet);
+          prompt("Copia questo URL e incollalo come indirizzo del preferito nella barra:", UNIVERSAL_PAGOPA_BOOKMARKLET);
         }
       });
     }
@@ -2218,16 +2217,36 @@
     };
   }
 
-  function buildCittadinoDigitaleBookmarklet(p) {
-    const payload = {
-      cfPiva: String(p.cfPiva || "").trim(),
-      ragioneSociale: String(p.intestatario || "").slice(0, 50),
-      email: String(p.email || "").slice(0, 255),
-      causale: String(p.causale || "").slice(0, 255),
-      importo: String(p.importo || "0.00")
-    };
-    const code = `(()=>{const d=${JSON.stringify(payload)};const chk=document.getElementById("dato_pagamento_chkCFItaliano_14380");if(chk&&!chk.checked&&d.cfPiva){chk.checked=true;chk.dispatchEvent(new Event("change",{bubbles:true}));}const setF=(sel,v)=>{const el=document.querySelector(sel);if(!el||!v)return false;el.focus();el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));return true;};let n=0;if(setF('input[name="dato_pagamento_14380"]',d.cfPiva))n++;if(setF('#dato_pagamento_14381',d.ragioneSociale))n++;if(setF('input[name="dato_pagamento_14383"]',d.email))n++;if(setF('#dato_pagamento_14384',d.causale))n++;if(setF('#dato_pagamento_14382',d.importo))n++;alert("Campi PagoPA compilati: "+n+"/5. Controlla i dati e premi Salva i dati.");})()`;
+  const UNIVERSAL_PAGOPA_BOOKMARKLET = (() => {
+    const code = `(()=>{navigator.clipboard.readText().then(txt=>{let p;try{p=JSON.parse(txt);}catch(e){alert("Negli appunti non ci sono dati PagoPA validi. Torna su SPAZI COMUNE e premi 'Prepara Dati e Apri PagoPA'.");return;}if(!p||p._app!=="SPAZI_COMUNE_PAGOPA"){alert("Dati non riconosciuti. Premi prima 'Prepara Dati e Apri PagoPA' su SPAZI COMUNE.");return;}const d=p.data;const chk=document.getElementById("dato_pagamento_chkCFItaliano_14380");if(chk&&!chk.checked&&d.cfPiva){chk.checked=true;chk.dispatchEvent(new Event("change",{bubbles:true}));}const setF=(sel,v)=>{const el=document.querySelector(sel);if(!el||!v)return false;el.focus();el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));return true;};let n=0;if(setF('input[name="dato_pagamento_14380"]',d.cfPiva))n++;if(setF('#dato_pagamento_14381',d.ragioneSociale))n++;if(setF('input[name="dato_pagamento_14383"]',d.email))n++;if(setF('#dato_pagamento_14384',d.causale))n++;if(setF('#dato_pagamento_14382',d.importo))n++;alert("SPAZI COMUNE: compilati "+n+" campi su 5. Verifica i dati e premi 'Salva i dati'.");}).catch(()=>alert("Consenti al browser la lettura degli appunti (Incolla) quando richiesto."));})()`;
     return "javascript:" + encodeURIComponent(code);
+  })();
+
+  function buildPagoPaClipboardEnvelope() {
+    const p = buildPagoPaPayload();
+    return JSON.stringify({
+      _app: "SPAZI_COMUNE_PAGOPA",
+      version: "0.6B",
+      createdAt: new Date().toISOString(),
+      data: {
+        cfPiva: String(p.cfPiva || "").trim(),
+        ragioneSociale: String(p.intestatario || "").slice(0, 50),
+        email: String(p.email || "").slice(0, 255),
+        causale: String(p.causale || "").slice(0, 255),
+        importo: String(p.importo || "0.00")
+      }
+    });
+  }
+
+  async function prepareAndOpenPagoPa() {
+    const envelope = buildPagoPaClipboardEnvelope();
+    try {
+      await navigator.clipboard.writeText(envelope);
+      toast("Dati PagoPA copiati negli appunti! Ora clicca il preferito fisso su Cittadino Digitale.");
+    } catch {
+      prompt("Copia questo testo negli appunti (Ctrl+C), poi apri PagoPA e clicca il preferito fisso:", envelope);
+    }
+    window.open(PAGOPA_FORM_URL, "_blank", "noopener");
   }
 
   function refreshPagoPaPreview() {
@@ -2236,7 +2255,7 @@
     const p = buildPagoPaPayload();
     const bmLink = document.getElementById("btnBookmarkletPagoPa");
     if (bmLink) {
-      bmLink.href = buildCittadinoDigitaleBookmarklet(p);
+      bmLink.href = UNIVERSAL_PAGOPA_BOOKMARKLET;
     }
     const copyRow = (label, val, mono = false) => `
       <div class="kv-item" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
