@@ -16,7 +16,7 @@
       <div class="brand-box">
         <div class="brand-badge">SMV · UFFICIO SEGRETERIA</div>
         <h1 class="brand-title">SPAZI <span>COMUNE</span></h1>
-        <div class="brand-version">Versione 0.7B</div>
+        <div class="brand-version">Versione 0.81B</div>
         <p class="brand-sub">La gestione degli spazi comunali, in un unico posto.</p>
       </div>
 
@@ -25,6 +25,10 @@
         <button class="nav-item active" data-view="dashboard">
           <span class="nav-dot dot-indigo"></span>
           <span>Dashboard &amp; Statistiche</span>
+        </button>
+        <button class="nav-item" data-view="calendario">
+          <span class="nav-dot dot-teal"></span>
+          <span>Calendario Prenotazioni</span>
         </button>
 
         <div class="nav-group">SALE E STRUTTURE</div>
@@ -719,8 +723,8 @@
               <span class="fieldset-title" style="margin:0; color: var(--lilac-700);">Compilazione Automatica PagoPA · Cittadino Digitale (Tipo 2867)</span>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm btn-primary" id="btnPreparePagoPaData">1. Prepara i dati</button>
-                <button type="button" class="btn btn-sm btn-secondary" id="btnOpenPagoPaForm">2. Pagamento pagoPA</button>
-                <button type="button" class="btn btn-sm btn-ghost" id="btnOpenPagoPaPrivacy">Privacy pagoPA</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="btnOpenPagoPaPrivacy">2. Privacy pagoPA</button>
+                <button type="button" class="btn btn-sm btn-secondary" id="btnOpenPagoPaForm">Pagamento pagoPA</button>
                 <a class="btn btn-sm btn-secondary" id="btnBookmarkletPagoPa" href="javascript:void(0)" title="Trascina UNA SOLA VOLTA questo pulsante nella barra dei preferiti">★ Compila PagoPA (Preferito Fisso)</a>
               </div>
             </div>
@@ -870,6 +874,30 @@
       </div>
       <div class="modal-body print-preview-scroll">
         <div class="a4-sheet" id="printSheetContent"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- POPUP DETTAGLIO PRENOTAZIONE DA CALENDARIO -->
+  <div class="modal-backdrop hidden" id="calendarBookingModal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="modal-badge" id="calModalBadge">DETTAGLIO PRENOTAZIONE</span>
+          <h3 class="modal-title" id="calModalTitle">Scheda Prenotazione</h3>
+        </div>
+        <button type="button" class="btn-icon" id="closeCalendarBookingModal" aria-label="Chiudi">✕</button>
+      </div>
+      <div class="modal-body" id="calModalBody"></div>
+      <div class="modal-footer">
+        <div class="footer-left">
+          <button type="button" class="btn btn-ghost hidden" id="btnCalPrintAuth">🖨 Stampa Autorizzazione</button>
+        </div>
+        <div class="footer-right">
+          <button type="button" class="btn btn-ghost" id="btnCloseCalModalFooter">Chiudi</button>
+          <button type="button" class="btn btn-primary" id="btnCalEditPractice">✎ Modifica Pratica / Autorizzazione</button>
+        </div>
       </div>
     </div>
   </div>

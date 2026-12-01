@@ -41,7 +41,10 @@
     filters: {
       search: "",
       year: "ALL",
-      status: "ALL"
+      status: "ALL",
+      calYear: new Date().getFullYear(),
+      calMonth: new Date().getMonth(),
+      calFacility: "ALL"
     },
     db: null
   };
@@ -218,6 +221,7 @@
 
     const titles = {
       dashboard: ["Dashboard & Statistiche", "Quadro sintetico delle autorizzazioni, delle domande e degli incassi"],
+      calendario: ["Calendario Prenotazioni", "Vista mensile delle occupazioni e delle autorizzazioni distinte per struttura"],
       forum: ["Forum San Martino", "Gestione domande, autorizzazioni annuali (/F) e tariffazioni"],
       casa: ["Centro C.A.S.A. Beverare", "Gestione domande, autorizzazioni annuali (/C) e tariffazioni"],
       sala: ["Sala Civica Capoluogo", "Gestione domande, autorizzazioni progressive (/S) e riscaldamento"],
@@ -237,6 +241,7 @@
     const v = state.currentView;
     const container = document.getElementById("viewContainer");
     if (v === "dashboard") return renderDashboard(container);
+    if (v === "calendario") return renderCalendarView(container);
     if (v === "forum") return renderFacilityView(container, "Prenotazioni");
     if (v === "casa") return renderFacilityView(container, "Prenotazioni_CASA");
     if (v === "sala") return renderFacilityView(container, "Prenotazioni_SALA");
@@ -255,6 +260,7 @@
 
   // --- VISTA 1: DASHBOARD & STATISTICHE ---
   function renderDashboard(container) {
+    updateSidebarBadges();
     const allTables = ["Prenotazioni", "Prenotazioni_CASA", "Prenotazioni_SALA"];
     const allRows = allTables.flatMap(t => (state.db[t] || []).filter(r => !r._deleted).map(r => ({ ...r, _table: t })));
 
@@ -401,7 +407,7 @@
                     <td>${statusBadge}</td>
                     <td>
                       <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-sm btn-ghost" onclick="window.SpaziApp.editPractice('${r._table}', ${r.ID})">Modifica</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-action="edit" data-table="${r._table}" data-id="${r.ID}" onclick="window.SpaziApp.editPractice(\'${r._table}\', ${r.ID})">Modifica</button>
                         ${Number(r.NUMAUTORIZZAZIONE) > 0 ? `<button type="button" class="btn btn-sm btn-secondary" onclick="window.SpaziApp.printAuthorization('${r._table}', ${r.ID})">Stampa</button>` : ""}
                         <button type="button" class="btn btn-sm btn-danger" onclick="window.SpaziApp.deletePractice('${r._table}', ${r.ID})">Elimina</button>
                       </div>
@@ -422,8 +428,204 @@
     document.getElementById("dashNewPractice").addEventListener("click", () => openPracticeModal("Prenotazioni", null));
   }
 
+
+  // --- VISTA CALENDARIO MENSILE PRENOTAZIONI ---
+  function renderCalendarView(container) {
+    updateSidebarBadges();
+    const year = Number(state.filters.calYear);
+    const month = Number(state.filters.calMonth); // 0..11
+    const facFilter = state.filters.calFacility || "ALL";
+
+    const monthDate = new Date(year, month, 1);
+    const monthLabel = monthDate.toLocaleDateString("it-IT", { month: "long", year: "numeric" });
+
+    // Monday-first grid (0 = Monday, 6 = Sunday)
+    const firstDow = (monthDate.getDay() + 6) % 7;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const prevMonthDays = new Date(year, month, 0).getDate();
+
+    const tables = facFilter === "ALL"
+      ? ["Prenotazioni", "Prenotazioni_CASA", "Prenotazioni_SALA"]
+      : [facFilter];
+
+    const allEvents = tables.flatMap(tbl =>
+      (state.db[tbl] || [])
+        .filter(r => !r._deleted && !r.ANNULLATO && r.DAL)
+        .map(r => ({
+          ...r,
+          _table: tbl,
+          _startIso: toIsoDateInput(r.DAL),
+          _endIso: toIsoDateInput(r.AL || r.DAL)
+        }))
+    );
+
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const totalCells = Math.ceil((firstDow + daysInMonth) / 7) * 7;
+    const cells = [];
+
+    for (let i = 0; i < totalCells; i++) {
+      let cellYear = year;
+      let cellMonth = month;
+      let dayNum = i - firstDow + 1;
+      let outside = false;
+
+      if (dayNum < 1) {
+        outside = true;
+        dayNum = prevMonthDays + dayNum;
+        cellMonth = month - 1;
+        if (cellMonth < 0) { cellMonth = 11; cellYear--; }
+      } else if (dayNum > daysInMonth) {
+        outside = true;
+        dayNum = dayNum - daysInMonth;
+        cellMonth = month + 1;
+        if (cellMonth > 11) { cellMonth = 0; cellYear++; }
+      }
+
+      const iso = `${cellYear}-${String(cellMonth + 1).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
+      const dayEvents = allEvents.filter(ev => ev._startIso && iso >= ev._startIso && iso <= (ev._endIso || ev._startIso));
+      cells.push({ iso, dayNum, outside, isToday: iso === todayIso, dayEvents });
+    }
+
+    const weekdays = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
+
+    container.innerHTML = `
+      <div class="panel-card">
+        <div class="cal-toolbar">
+          <div class="cal-nav-group">
+            <button type="button" class="btn btn-ghost" id="calPrevMonth">◀ Mese prec.</button>
+            <div class="cal-month-label">${esc(monthLabel)}</div>
+            <button type="button" class="btn btn-ghost" id="calNextMonth">Mese succ. ▶</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="calTodayBtn">Oggi</button>
+          </div>
+
+          <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+            <div class="cal-legend">
+              <span class="cal-legend-item"><span class="cal-swatch swatch-forum"></span> Forum</span>
+              <span class="cal-legend-item"><span class="cal-swatch swatch-casa"></span> Centro C.A.S.A.</span>
+              <span class="cal-legend-item"><span class="cal-swatch swatch-sala"></span> Sala Civica</span>
+            </div>
+            <select id="calFacilitySelect" style="padding:7px 10px; border:1px solid var(--border); border-radius:8px; font-size:13px;">
+              <option value="ALL" ${facFilter === "ALL" ? "selected" : ""}>Tutte le strutture</option>
+              <option value="Prenotazioni" ${facFilter === "Prenotazioni" ? "selected" : ""}>Solo Forum San Martino</option>
+              <option value="Prenotazioni_CASA" ${facFilter === "Prenotazioni_CASA" ? "selected" : ""}>Solo Centro C.A.S.A.</option>
+              <option value="Prenotazioni_SALA" ${facFilter === "Prenotazioni_SALA" ? "selected" : ""}>Solo Sala Civica</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cal-grid">
+          ${weekdays.map(w => `<div class="cal-weekday">${w}</div>`).join("")}
+          ${cells.map(c => `
+            <div class="cal-day-cell ${c.outside ? "cal-outside" : ""} ${c.isToday ? "cal-today" : ""}">
+              <div class="cal-day-num">
+                <span>${c.dayNum}</span>
+                ${c.dayEvents.length > 0 ? `<span class="text-xs text-muted">${c.dayEvents.length}</span>` : ""}
+              </div>
+              <div class="cal-events-stack">
+                ${c.dayEvents.map(ev => {
+                  const pillCls = ev._table === "Prenotazioni"
+                    ? "cal-pill-forum"
+                    : ev._table === "Prenotazioni_CASA"
+                      ? "cal-pill-casa"
+                      : "cal-pill-sala";
+                  const isIssued = Number(ev.NUMAUTORIZZAZIONE) > 0;
+                  const who = ev.ASSOCIAZIONE || ev.RICHIEDENTE || "Prenotazione";
+                  const timeStr = ev.DAORA ? `${ev.DAORA} ` : "";
+                  return `
+                    <button type="button"
+                      class="cal-event-pill ${pillCls} ${isIssued ? "" : "cal-pill-draft"}"
+                      data-cal-table="${ev._table}"
+                      data-cal-id="${ev.ID}"
+                      title="${esc(FACILITIES[ev._table].shortName)} · ${esc(who)}${ev.RICHIESTA ? " — " + esc(ev.RICHIESTA) : ""}">
+                      ${esc(timeStr + who)}
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+
+    document.getElementById("calPrevMonth").addEventListener("click", () => {
+      let m = state.filters.calMonth - 1;
+      let y = state.filters.calYear;
+      if (m < 0) { m = 11; y--; }
+      state.filters.calMonth = m;
+      state.filters.calYear = y;
+      renderCalendarView(container);
+    });
+    document.getElementById("calNextMonth").addEventListener("click", () => {
+      let m = state.filters.calMonth + 1;
+      let y = state.filters.calYear;
+      if (m > 11) { m = 0; y++; }
+      state.filters.calMonth = m;
+      state.filters.calYear = y;
+      renderCalendarView(container);
+    });
+    document.getElementById("calTodayBtn").addEventListener("click", () => {
+      const now = new Date();
+      state.filters.calYear = now.getFullYear();
+      state.filters.calMonth = now.getMonth();
+      renderCalendarView(container);
+    });
+    document.getElementById("calFacilitySelect").addEventListener("change", e => {
+      state.filters.calFacility = e.target.value;
+      renderCalendarView(container);
+    });
+  }
+
+  let activeCalendarPractice = null;
+
+  function openCalendarBookingDetail(tableName, rowId) {
+    const fac = FACILITIES[tableName];
+    const list = state.db[tableName] || [];
+    const r = list.find(x => Number(x.ID) === Number(rowId));
+    if (!r || !fac) return toast("Prenotazione non trovata.");
+
+    activeCalendarPractice = { table: tableName, id: Number(r.ID) };
+    const isIssued = Number(r.NUMAUTORIZZAZIONE) > 0;
+    const who = r.ASSOCIAZIONE ? `${r.ASSOCIAZIONE} (Ref. ${r.RICHIEDENTE || "—"})` : (r.RICHIEDENTE || "—");
+
+    document.getElementById("calModalBadge").textContent = fac.name.toUpperCase();
+    document.getElementById("calModalTitle").textContent = isIssued
+      ? `Autorizzazione n. ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix} / ${r.ANNOAUTORIZZAZIONE}`
+      : `Domanda in Istruttoria #${r.ID}`;
+
+    const services = [
+      r.SALA ? "Sala" : null,
+      r.CUCINA ? "Cucina" : null,
+      r.PULIZIASALA ? "Pulizia sala" : null,
+      r.PULIZIACUCINA ? "Pulizia cucina" : null,
+      r.AUDIO ? "Audio/Video" : null,
+      r.CAUZIONE ? "Cauzione" : null,
+      r.RISCALDAMENTO ? "Riscaldamento" : null
+    ].filter(Boolean).join(", ") || "Utilizzo sala";
+
+    document.getElementById("calModalBody").innerHTML = `
+      <div class="detail-kv-grid">
+        <div class="kv-item span-2"><span>Richiedente / Associazione</span><strong>${esc(who)}</strong></div>
+        <div class="kv-item"><span>Stato Pratica</span><strong>${isIssued ? "Autorizzazione Rilasciata" : "In Istruttoria (Bozza)"}</strong></div>
+        <div class="kv-item span-2"><span>Evento / Attività</span><strong>${esc(r.RICHIESTA || "—")}</strong></div>
+        <div class="kv-item"><span>Protocollo / Data Dom.</span><strong>${esc(r.PROTDOMANDA || "—")} · ${fmtDateIt(r.DATADOMANDA)}</strong></div>
+        <div class="kv-item"><span>Periodo</span><strong>${fmtDateIt(r.DAL)} ${r.AL && r.AL !== r.DAL ? "→ " + fmtDateIt(r.AL) : ""} (${r.GIORNI || 1} gg)</strong></div>
+        <div class="kv-item"><span>Orario</span><strong>${esc(r.DAORA || "—")} - ${esc(r.AORA || "—")}</strong></div>
+        <div class="kv-item"><span>Importo da Pagare</span><strong class="mono">${r.GRATUITO ? "Gratuito" : fmtEur(r.DAPAGARE)} (${r.PAGATO ? "Pagato" : "Da pagare"})</strong></div>
+        <div class="kv-item span-3"><span>Servizi e Dotazioni</span><strong>${esc(services)}</strong></div>
+        ${r.NOTE ? `<div class="kv-item span-3"><span>Note Particolari</span><strong>${esc(r.NOTE)}</strong></div>` : ""}
+      </div>
+    `;
+
+    const btnPrint = document.getElementById("btnCalPrintAuth");
+    if (btnPrint) btnPrint.classList.toggle("hidden", !isIssued);
+
+    document.getElementById("calendarBookingModal").classList.remove("hidden");
+  }
+
   // --- VISTA 2: ELENCO PRATICHE PER STRUTTURA ---
   function renderFacilityView(container, tableName) {
+    updateSidebarBadges();
     const fac = FACILITIES[tableName];
     const all = (state.db[tableName] || []).filter(r => !r._deleted);
     const years = Array.from(new Set(all.map(r => String(r.ANNOAUTORIZZAZIONE || "")).filter(Boolean))).sort((a, b) => b - a);
@@ -509,7 +711,7 @@
                     <td>${stBadge}</td>
                     <td>
                       <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-sm btn-ghost" onclick="window.SpaziApp.editPractice('${tableName}', ${r.ID})">Modifica</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-action="edit" data-table="${tableName}" data-id="${r.ID}" onclick="window.SpaziApp.editPractice(\'${tableName}\', ${r.ID})">Modifica</button>
                         ${Number(r.NUMAUTORIZZAZIONE) > 0 ? `<button type="button" class="btn btn-sm btn-secondary" onclick="window.SpaziApp.printAuthorization('${tableName}', ${r.ID})">Autorizz.</button>` : ""}
                         
                         <button type="button" class="btn btn-sm btn-danger" onclick="window.SpaziApp.deletePractice('${tableName}', ${r.ID})">Elimina</button>
@@ -1125,7 +1327,8 @@
   let currentEditingRow = null;
 
   function openPracticeModal(tableName, rowId) {
-    const isNew = rowId == null;
+    const targetTable = FACILITIES[tableName] ? tableName : "Prenotazioni";
+    const isNew = rowId == null || rowId === "";
     let row;
     if (isNew) {
       const today = new Date().toISOString().slice(0, 10);
@@ -1200,13 +1403,17 @@
         _durataBreve: true
       };
     } else {
-      const orig = (state.db[tableName] || []).find(x => Number(x.ID) === Number(rowId));
-      if (!orig) return toast("Pratica non trovata.");
+      const list = state.db[targetTable] || [];
+      const orig = list.find(x => Number(x.ID) === Number(rowId)) || list[Number(rowId)];
+      if (!orig) {
+        alert("Pratica non trovata nell'archivio (ID: " + rowId + ").");
+        return;
+      }
       row = JSON.parse(JSON.stringify(orig));
     }
 
-    currentEditingRow = { table: tableName, data: row };
-    populatePracticeForm(tableName, row);
+    currentEditingRow = { table: targetTable, data: row };
+    try { populatePracticeForm(targetTable, row); } catch (e) { console.error("Errore popolamento form:", e); }
 
     // Reset tabs to Tab 1
     document.querySelectorAll("#practiceTabs .tab-btn").forEach((b, i) => b.classList.toggle("active", i === 0));
@@ -1282,7 +1489,7 @@
 
     const issued = Number(r.NUMAUTORIZZAZIONE) > 0;
     document.getElementById("btnPrintAuthFromModal").classList.toggle("hidden", !issued);
-    document.getElementById("btnPrintReceiptFromModal").classList.toggle("hidden", !issued);
+    
   }
 
   function toggleSubjectTypeUI(isPriv) {
@@ -1547,17 +1754,21 @@
 
     const holderRows = isAssoc
       ? `
-        <tr><td class="a4-lbl">ASSOCIAZIONE - ENTE</td><td><strong>${esc(r.ASSOCIAZIONE)}</strong></td></tr>
+        <tr><td colspan="2"><strong>${esc(r.ASSOCIAZIONE)}</strong></td></tr>
+        <tr><td class="a4-lbl">ASSOCIAZIONE - ENTE</td><td>${esc(r.ASSOCIAZIONE)}</td></tr>
         <tr><td class="a4-lbl">CON SEDE IN</td><td>${esc(r.INDIRIZZOASSOCIAZIONE || "")} ${r.SEDE ? "— " + esc(r.SEDE) : ""}</td></tr>
         <tr><td class="a4-lbl">C. FISCALE - P. IVA</td><td>${esc(r.CF || "")} ${r.PIVA ? " / P.IVA " + esc(r.PIVA) : ""}</td></tr>
-        <tr><td class="a4-lbl">RAPPRESENTATA DA</td><td>${esc(r.RICHIEDENTE || "")} ${r.QUALITA ? "IN QUALITA' DI " + esc(r.QUALITA) : ""} ${r.CFRICHIEDENTE ? "— C. FISCALE " + esc(r.CFRICHIEDENTE) : ""}</td></tr>
-        <tr><td class="a4-lbl">MAIL / TELEFONO</td><td>${esc(r.MAIL_ASSOC || r.MAILPRIVATO || "—")} ${r.TELEFONO_ASSOC || r.CELLULARE ? "· " + esc(r.TELEFONO_ASSOC || r.CELLULARE) : ""}</td></tr>
+        <tr><td class="a4-lbl">RAPPRESENTATA DA</td><td><strong>${esc(r.RICHIEDENTE || "")}</strong></td></tr>
+        <tr><td class="a4-lbl">IN QUALITA' DI</td><td>${esc(r.QUALITA || "Legale rappresentante")}</td></tr>
+        <tr><td class="a4-lbl">C. FISCALE</td><td>${esc(r.CFRICHIEDENTE || "—")}</td></tr>
+        <tr><td class="a4-lbl">MAIL</td><td>${esc(r.MAIL_ASSOC || r.MAILPRIVATO || "—")}</td></tr>
       `
       : `
-        <tr><td class="a4-lbl">COGNOME E NOME</td><td><strong>${esc(r.RICHIEDENTE)}</strong></td></tr>
+        <tr><td colspan="2"><strong>${esc(r.RICHIEDENTE)}</strong></td></tr>
         <tr><td class="a4-lbl">RESIDENTE IN</td><td>${esc(r.INDIRIZZOPERSONA || "")} ${r.RESIDENZA ? "— " + esc(r.RESIDENZA) : ""}</td></tr>
-        <tr><td class="a4-lbl">CODICE FISCALE</td><td>${esc(r.CFRICHIEDENTE || "—")}</td></tr>
-        <tr><td class="a4-lbl">MAIL / TELEFONO</td><td>${esc(r.MAILPRIVATO || "—")} ${r.CELLULARE ? "· " + esc(r.CELLULARE) : ""}</td></tr>
+        <tr><td class="a4-lbl">C. FISCALE</td><td>${esc(r.CFRICHIEDENTE || "—")}</td></tr>
+        <tr><td class="a4-lbl">TELEFONO</td><td>${esc(r.CELLULARE || "—")}</td></tr>
+        <tr><td class="a4-lbl">MAIL</td><td>${esc(r.MAILPRIVATO || "—")}</td></tr>
       `;
 
     const noteText = r.NOTE && String(r.NOTE).trim()
@@ -1568,56 +1779,71 @@
       ? `<div class="a4-notes-line"><strong>Rettifica importo deliberata dalla Giunta Comunale:</strong> ${esc(r.DELIBERARETTIFICA)} — ${esc(r.MOTIVORETTIFICA)} (Importo deliberato: ${fmtEur(r.IMPORTODELIBERATO)}).</div>`
       : "";
 
+    const chk = flag => (flag ? "✔ " : "");
+
     const html = `
       <div class="a4-page a4-page-first">
         ${r.ANNULLATO ? `<div class="a4-watermark-cancelled">ANNULLATA</div>` : ""}
         <img src="${window.SPAZI_SEED.headerImage}" alt="Comune di San Martino di Venezze" class="a4-header-img" />
         <div class="a4-title">${titleStructure}</div>
         <div class="a4-num-line">
-          NUM ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix} DEL ${fmtDateIt(r.DATAAUTORIZZAZIONE)} (ANNO ${r.ANNOAUTORIZZAZIONE})
+          NUM ${r.NUMAUTORIZZAZIONE}${fac.codeSuffix} DEL ${fmtDateIt(r.DATAAUTORIZZAZIONE)}
         </div>
 
-        <div class="a4-boxed-section">
-          <div class="a4-section-title">DATI RICHIEDENTE</div>
-          <table class="a4-grid">${holderRows}</table>
+        <div class="a4-two-cols">
+          <div class="a4-boxed-section" style="margin-bottom:0;">
+            <div class="a4-section-title">DATI RICHIEDENTE</div>
+            <table class="a4-grid">${holderRows}</table>
+          </div>
+
+          <div class="a4-boxed-section" style="margin-bottom:0;">
+            <div class="a4-section-title">DATI AUTORIZZAZIONE</div>
+            <table class="a4-grid">
+              <tr><td class="a4-lbl">Richiesta del</td><td>${fmtDateIt(r.DATADOMANDA)} ${r.PROTDOMANDA ? "· Prot. " + esc(r.PROTDOMANDA) : ""}</td></tr>
+              <tr><td class="a4-lbl">GIORNI</td><td><strong>${r.GIORNI || 1}</strong> (Utilizzi: ${r.PLURIUTILIZZO || 1})</td></tr>
+              <tr><td class="a4-lbl">PERIODO</td><td>dal <strong>${fmtDateIt(r.DAL)}</strong> al <strong>${fmtDateIt(r.AL)}</strong></td></tr>
+              <tr><td class="a4-lbl">ORARIO DALLE</td><td><strong>${esc(r.DAORA || "—")}</strong> ALLE <strong>${esc(r.AORA || "—")}</strong></td></tr>
+              <tr><td class="a4-lbl">EVENTO PREVISTO</td><td><strong>${esc(r.RICHIESTA || "—")}</strong></td></tr>
+              <tr><td class="a4-lbl">Referente sul luogo</td><td>${esc(r.REFERENTE || r.RICHIEDENTE || "—")} ${r.QUALITA ? "- " + esc(r.QUALITA) : ""}</td></tr>
+            </table>
+          </div>
         </div>
 
-        <div class="a4-boxed-section">
-          <div class="a4-section-title">DATI AUTORIZZAZIONE</div>
-          <table class="a4-grid">
-            <tr><td class="a4-lbl">RICHIESTA DEL</td><td>${fmtDateIt(r.DATADOMANDA)} ${r.PROTDOMANDA ? "— Prot. " + esc(r.PROTDOMANDA) : ""}</td></tr>
-            <tr><td class="a4-lbl">DAL / AL</td><td>dal <strong>${fmtDateIt(r.DAL)}</strong> al <strong>${fmtDateIt(r.AL)}</strong> · Giorni: <strong>${r.GIORNI || 0}</strong> · Utilizzi: <strong>${r.PLURIUTILIZZO || 1}</strong></td></tr>
-            <tr><td class="a4-lbl">ORARIO DALLE / ALLE</td><td>dalle ore <strong>${esc(r.DAORA || "—")}</strong> alle ore <strong>${esc(r.AORA || "—")}</strong></td></tr>
-            <tr><td class="a4-lbl">EVENTO PREVISTO</td><td><strong>${esc(r.RICHIESTA || "—")}</strong></td></tr>
-            <tr><td class="a4-lbl">REFERENTE SUL LUOGO</td><td>${esc(r.REFERENTE || r.RICHIEDENTE || "—")} ${r.QUALITA ? "— " + esc(r.QUALITA) : ""}</td></tr>
-          </table>
-        </div>
-
-        <div class="a4-boxed-section">
-          <div class="a4-section-title">TARIFFA UTILIZZO</div>
-          <table class="a4-grid">
-            <tr>
-              <td class="a4-lbl">IMPONIBILE</td>
-              <td><strong>${fmtEur(r.IMPONIBILE)}</strong></td>
-              <td class="a4-lbl">IVA</td>
-              <td><strong>${fmtEur(r.IVA)}</strong></td>
-            </tr>
-            <tr>
-              <td class="a4-lbl">TOTALE CALCOLATO</td>
-              <td><strong>${fmtEur(r.TARIFFATOT)}</strong></td>
-              <td class="a4-lbl">TOTALE DA PAGARE</td>
-              <td><strong>${r.GRATUITO ? "€ 0,00 (Gratuito)" : fmtEur(r.DAPAGARE)}</strong></td>
-            </tr>
-          </table>
+        <div class="a4-section-title" style="margin-top:8px;">TARIFFA UTILIZZO</div>
+        <div class="a4-tariff-bar">
+          <div class="a4-tariff-cell"><span>IMPONIBILE</span><strong>${fmtEur(r.IMPONIBILE)}</strong></div>
+          <div class="a4-tariff-cell"><span>IVA</span><strong>${fmtEur(r.IVA)}</strong></div>
+          <div class="a4-tariff-cell"><span>TOTALE CALCOLATO</span><strong>${fmtEur(r.TARIFFATOT)}</strong></div>
+          <div class="a4-tariff-cell"><span>TOTALE DA PAGARE</span><strong>${r.GRATUITO ? "€ 0,00 (Gratuito)" : fmtEur(r.DAPAGARE)}</strong></div>
         </div>
 
         <div class="a4-section-title">DETTAGLIO RICHIESTE E RELATIVI COSTI (IVA inclusa)</div>
         <table class="a4-cost-table">
           <tbody>
-            <tr><td class="a4-lbl">COSTO UTILIZZO SALA</td><td style="text-align:right;">${fmtEur(r.COSTOSALA)}</td><td class="a4-lbl">GIORNI</td><td style="text-align:right; width:12%;">${r.GIORNI || 0}</td></tr>
-            <tr><td class="a4-lbl">${r.CUCINA ? "✔ CUCINA" : "CUCINA"}</td><td style="text-align:right;">${fmtEur(r.COSTOCUCINA)}</td><td class="a4-lbl">GIORNI CUCINA</td><td style="text-align:right;">${r.GIORNICUCINA || 0}</td></tr>
-            <tr><td class="a4-lbl">PULIZIASALA</td><td style="text-align:right;">${fmtEur(r.COSTOPULIZIA)}</td><td class="a4-lbl">PULIZIACUCINA</td><td style="text-align:right;">${fmtEur(r.COSTOPULIZIACUCINA)}</td></tr>
-            <tr><td class="a4-lbl">CAUZIONE</td><td style="text-align:right;">${fmtEur(r.COSTOCAUZIONE)}</td><td class="a4-lbl">AUDIO</td><td style="text-align:right;">${fmtEur(r.COSTOAUDIO)}</td></tr>
+            <tr>
+              <td class="a4-lbl">${chk(r.SALA)}COSTO UTILIZZO SALA</td>
+              <td style="text-align:right; width:18%;"><strong>${fmtEur(r.COSTOSALA)}</strong></td>
+              <td class="a4-lbl" style="width:16%;">giorni</td>
+              <td style="text-align:right; width:10%;">${r.GIORNI || 1}</td>
+            </tr>
+            <tr>
+              <td class="a4-lbl">${chk(r.CUCINA)}CUCINA</td>
+              <td style="text-align:right;"><strong>${fmtEur(r.COSTOCUCINA)}</strong></td>
+              <td class="a4-lbl">giorni</td>
+              <td style="text-align:right;">${r.GIORNICUCINA || 0}</td>
+            </tr>
+            <tr>
+              <td class="a4-lbl">${chk(r.PULIZIACUCINA)}PULIZIACUCINA</td>
+              <td style="text-align:right;"><strong>${fmtEur(r.COSTOPULIZIACUCINA)}</strong></td>
+              <td class="a4-lbl">${chk(r.PULIZIASALA)}PULIZIASALA</td>
+              <td style="text-align:right;"><strong>${fmtEur(r.COSTOPULIZIA)}</strong></td>
+            </tr>
+            <tr>
+              <td class="a4-lbl">${chk(r.CAUZIONE)}CAUZIONE</td>
+              <td style="text-align:right;"><strong>${fmtEur(r.COSTOCAUZIONE)}</strong></td>
+              <td class="a4-lbl">${chk(r.AUDIO)}AUDIO</td>
+              <td style="text-align:right;"><strong>${fmtEur(r.COSTOAUDIO)}</strong></td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -1627,7 +1853,7 @@
         <img src="${window.SPAZI_SEED.headerImage}" alt="Comune di San Martino di Venezze" class="a4-header-img" />
         <div class="a4-pagopa">
           <p style="margin:0 0 6px;">Il soggetto utilizzatore si impegna a versare tempestivamente la somma complessiva comprensiva di IVA, per l'utilizzo dell'impianto nel periodo richiesto, scegliendo una delle seguenti modalità:</p>
-          <p style="margin:0 0 6px;">utilizzando il sistema <strong>PAGO PA</strong> disponibile sul sito internet <strong>www.venezze.it</strong> sezione <strong>PAGOPA SAN MARTINO DI VENEZZE</strong> Pagamenti spontanei Anonimi), selezionare Pagamento Spontaneo - DIRITTI VARI con la causale: <strong>“${fac.causalePagoPA}”</strong></p>
+          <p style="margin:0 0 6px;">utilizzando il sistema <strong>PAGO PA</strong> disponibile sul sito internet <strong>www.venezze.it</strong> sezione <strong>PAGOPA SAN MARTINO DI VENEZZE</strong> Pagamenti spontanei Anonimi), selezionare Pagamento Spontaneo - DIRITTI VARI con la seguente causale: <strong>“${fac.causalePagoPA}”</strong></p>
           <p style="margin:0 0 4px;"><strong>presso lo sportello comunale - Ufficio Segreteria - Servizi Demografici (solo con POS)</strong></p>
           <p style="margin:0 0 6px;"><strong><u>dall'APP MUNICIPIUM</u></strong> - Servizi Online - Pagamenti Digitali - pagamento spontaneo - Diritti vari.</p>
           <p style="margin:0;">Oppure con l'avviso di pagamento allegato:<br/>
@@ -2152,6 +2378,38 @@
         } catch {
           prompt("Copia questo URL e incollalo come indirizzo del preferito nella barra:", UNIVERSAL_PAGOPA_BOOKMARKLET);
         }
+      });
+    }
+
+
+    document.getElementById("viewContainer").addEventListener("click", ev => {
+      const calBtn = ev.target.closest("button[data-cal-table]");
+      if (calBtn) {
+        openCalendarBookingDetail(calBtn.dataset.calTable, Number(calBtn.dataset.calId));
+      }
+    });
+
+    const closeCalModal = () => document.getElementById("calendarBookingModal").classList.add("hidden");
+    const btnCloseCal1 = document.getElementById("closeCalendarBookingModal");
+    const btnCloseCal2 = document.getElementById("btnCloseCalModalFooter");
+    if (btnCloseCal1) btnCloseCal1.addEventListener("click", closeCalModal);
+    if (btnCloseCal2) btnCloseCal2.addEventListener("click", closeCalModal);
+
+    const btnCalEdit = document.getElementById("btnCalEditPractice");
+    if (btnCalEdit) {
+      btnCalEdit.addEventListener("click", () => {
+        if (!activeCalendarPractice) return;
+        closeCalModal();
+        openPracticeModal(activeCalendarPractice.table, activeCalendarPractice.id);
+      });
+    }
+
+    const btnCalPrint = document.getElementById("btnCalPrintAuth");
+    if (btnCalPrint) {
+      btnCalPrint.addEventListener("click", () => {
+        if (!activeCalendarPractice) return;
+        closeCalModal();
+        printAuthorization(activeCalendarPractice.table, activeCalendarPractice.id);
       });
     }
 
